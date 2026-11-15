@@ -1686,18 +1686,41 @@ WordPress ofrece ganchos (*hooks*): puntos de su ejecución donde los plugins pu
 
 ### 8.1 Instalar, activar y eliminar
 
-Desde Plugins > Añadir plugin puedes buscar en el [directorio oficial](https://wordpress.org/plugins/), instalar y activar. También se pueden subir en `.zip` o usar WP-CLI:
+Todo se hace desde el menú Plugins del panel de administración.
 
-```bash
-wp plugin search formulario --per-page=5 --fields=name,slug,active_installs
-wp plugin install contact-form-7 --activate
-wp plugin list
-wp plugin deactivate hello
-wp plugin delete hello akismet
-```
+#### Instalar y activar un plugin del directorio oficial
 
-- **Desactivar** detiene el plugin pero conserva sus archivos y su configuración.
-- **Eliminar** borra sus archivos y, en muchos casos, también sus datos de la base de datos.
+1. **Busca el plugin.** Ve a Plugins > Añadir plugin y escribe su nombre en Buscar plugins. Cada resultado muestra la valoración, el número de instalaciones activas, la fecha de la última actualización y si es compatible con tu versión de WordPress.
+2. **Instálalo.** Pulsa Instalar ahora. WordPress descarga el plugin y su traducción al español.
+3. **Actívalo.** Cuando termine, el botón cambia a Activar. Un plugin instalado pero no activado no hace nada.
+
+![Instalar un plugin desde el directorio](assets/img/ud3/plugins-01-instalar.png)
+
+*Figura: Yoast SEO instalado y listo para activarse desde Plugins > Añadir plugin.*
+
+#### Gestionar los plugins instalados
+
+En Plugins > Plugins instalados aparecen todos los plugins con sus acciones:
+
+- **Activar / Desactivar:** desactivar detiene el plugin, pero conserva sus archivos y su configuración. Es lo primero que se hace cuando se sospecha que un plugin causa un error.
+- **Ajustes:** muchos plugins añaden un enlace directo a su configuración (y, a menudo, su propio menú en la barra lateral).
+- **Borrar:** solo aparece en los plugins desactivados. Elimina sus archivos y, en muchos casos, también sus datos de la base de datos. WordPress pide confirmación antes de borrarlo.
+- **Activar las actualizaciones automáticas:** el plugin se actualizará solo cuando salga una versión nueva.
+- **Acciones en lote:** permite activar, desactivar, actualizar o borrar varios plugins a la vez marcando sus casillas.
+
+![Lista de plugins instalados](assets/img/ud3/plugins-02-lista.png)
+
+*Figura: Yoast SEO activo (con los enlaces Ajustes y Desactivar) y otros dos plugins inactivos (con Activar y Borrar).*
+
+#### Subir un plugin en ZIP
+
+Si el plugin no está en el directorio oficial (uno de pago, o uno hecho por ti, como el del apartado 8.4), pulsa Subir plugin en Plugins > Añadir plugin, selecciona el archivo `.zip` y pulsa Instalar ahora. Después, actívalo.
+
+![Subir un plugin en ZIP](assets/img/ud3/plugins-03-subir.png)
+
+*Figura: el formulario para subir un plugin en formato ZIP.*
+
+> Si subes un ZIP de un plugin que ya está instalado, WordPress te ofrece reemplazar la versión actual por la subida. Así se actualiza un plugin propio.
 
 ### 8.2 Cómo elegir un plugin
 
@@ -1712,134 +1735,309 @@ Cada plugin es código de terceros que se ejecuta en tu servidor. Antes de insta
 | Origen | Descárgalo del directorio oficial o de la web de su autor. Nunca uses versiones "nulled" (de pago pirateadas): suelen contener código malicioso. |
 | Rendimiento y privacidad | ¿Carga muchos scripts? ¿Envía datos a terceros o instala cookies? |
 
-**Menos es más:** cada plugin añade código que mantener, posibles conflictos y posibles vulnerabilidades.
+Menos es más: cada plugin añade código que mantener, posibles conflictos y posibles vulnerabilidades.
 
 ### 8.3 Plugins gratuitos más utilizados
 
-Todos los de la tabla tienen versión gratuita en el directorio oficial (algunos tienen además una versión de pago con funciones extra).
+Estos son algunos de los plugins gratuitos más instalados, agrupados por la necesidad que cubren. Todos se instalan desde Plugins > Añadir plugin y tienen además una versión de pago con funciones extra, que no necesitamos.
+
+| Necesidad | Plugin | Qué hace |
+| --- | --- | --- |
+| Posicionamiento (SEO) | Yoast SEO | Analiza cada página, controla cómo aparece en Google y genera el mapa del sitio |
+| Copias de seguridad | UpdraftPlus | Copias manuales y programadas de la base de datos y los archivos, y restauración |
+| Formularios | Fluent Forms y WPForms | Formularios de contacto, inscripción o encuestas sin programar |
+| Seguridad y doble factor | Wordfence y WP 2FA | Cortafuegos, análisis de malware e inicio de sesión con doble factor (2FA) |
+| Rendimiento | LiteSpeed Cache | Caché de páginas y optimización de CSS, JavaScript e imágenes |
+
+#### Yoast SEO
+
+El SEO (*Search Engine Optimization*) es el conjunto de técnicas para que una web aparezca bien posicionada en los buscadores. Yoast SEO ayuda a conseguirlo sin conocimientos técnicos:
+
+- **Analiza cada entrada y página** mientras la escribes y te dice qué mejorar, con un semáforo rojo, naranja o verde.
+- **Controla el título SEO y la meta descripción**, que son el título y el texto que aparecen en los resultados de Google.
+- **Genera automáticamente el mapa del sitio XML** (`/sitemap_index.xml`), la lista de páginas que se envía a los buscadores.
+- **Avisa de problemas graves**, como tener desactivada la visibilidad en los buscadores (Ajustes > Lectura).
+
+Ejemplo: optimizar la página *Cursos* para la búsqueda «cursos de informática».
+
+1. **Abre la página.** Edita la página *Cursos* y pulsa el icono de Yoast (la «y») en la barra superior del editor.
+2. **Indica la frase clave.** En Frase clave objetivo escribe «cursos de informática». Yoast analiza el texto al momento.
+3. **Revisa el análisis.** Despliega Análisis SEO. Cada punto rojo es un problema con su explicación: en la captura, la frase clave no aparece en el texto, no hay enlaces ni imágenes… Corrígelos editando el contenido hasta que la mayoría estén en verde.
+
+![Análisis SEO de Yoast](assets/img/ud3/plugins-04-yoast-analisis.png)
+
+*Figura: el análisis SEO de la página Cursos con sus problemas.*
+
+4. **Define cómo aparecerá en Google.** Pulsa Apariencia en buscadores. Escribe la Meta description (un resumen atractivo de unos 150 caracteres) y, si quieres, cambia el Título SEO. La vista previa muestra el resultado tal como lo vería alguien en Google.
+5. **Guarda la página.** Los cambios de Yoast se guardan al guardar o actualizar la página.
+
+![Apariencia en buscadores de Yoast](assets/img/ud3/plugins-05-yoast-buscadores.png)
+
+*Figura: vista previa de Google con la meta description escrita.*
+
+> En nuestras máquinas virtuales Yoast mostrará el aviso «Estás bloqueando el acceso a los robots», porque en la instalación marcamos *Disuade a los motores de búsqueda de indexar este sitio*. Es lo correcto para un sitio de pruebas; en un sitio real hay que desmarcarlo en Ajustes > Lectura.
+
+#### UpdraftPlus
+
+UpdraftPlus hace copias de seguridad completas desde el panel: base de datos, plugins, temas, archivos subidos y el resto de `wp-content`. Permite programarlas, enviarlas a un almacenamiento externo (Google Drive, Dropbox, FTP…) y restaurarlas con un clic. Se configura en Ajustes > Copias de seguridad de UpdraftPlus.
+
+Ejemplo: hacer una copia manual y descargarla.
+
+1. **Lanza la copia.** En la pestaña Copia de seguridad / Restaurar pulsa Hacer ahora una copia de seguridad. En la ventana, deja marcadas la base de datos y los archivos y pulsa de nuevo Hacer ahora una copia de seguridad.
+
+![Copia de seguridad con UpdraftPlus](assets/img/ud3/plugins-06-updraft-copia.png)
+
+*Figura: ventana para realizar una nueva copia de seguridad.*
+
+2. **Espera a que termine.** Una barra muestra el progreso. Al acabar, el último mensaje del registro indica que la copia se ha completado.
+3. **Descárgala.** En Copias de seguridad existentes aparece la copia dividida en partes: Base de datos, Plugins, Temas, Subidas y Otros. Pulsa cada una para descargarla a tu ordenador.
+
+![Copias de seguridad existentes en UpdraftPlus](assets/img/ud3/plugins-07-updraft-lista.png)
+
+*Figura: la copia terminada, con sus partes y los botones Restaurar y Borrar.*
+
+4. **Prográmalas.** En la pestaña Ajustes elige la frecuencia de las copias de archivos y de base de datos (por ejemplo, semanal y diaria), cuántas copias conservar y dónde enviarlas.
+
+> Por defecto las copias se guardan en el propio servidor (`wp-content/updraft`). Si el servidor se estropea, se pierden con él: descárgalas o configura un almacenamiento remoto. Las copias de seguridad se tratan en detalle en el apartado 12.
+
+#### Fluent Forms
+
+Fluent Forms permite crear formularios arrastrando campos, sin escribir código, y guarda en la base de datos todo lo que envían los visitantes. Al activarlo crea dos formularios de ejemplo; aparece el menú Fluent Forms.
+
+Ejemplo: un formulario de contacto en una página.
+
+1. **Crea o edita el formulario.** En Fluent Forms > Formularios abre *Contact Form Demo* o pulsa Añadir un nuevo formulario y elige una plantilla. En el editor, arrastra campos desde la derecha (nombre, correo, área de texto, desplegable…) y pulsa sobre un campo para cambiar su etiqueta, por ejemplo de *First Name* a *Nombre*. Pulsa Save Form.
+
+![Editor de Fluent Forms](assets/img/ud3/plugins-08-fluent-editor.png)
+
+*Figura: el editor de Fluent Forms, con los campos disponibles a la derecha.*
+
+2. **Insértalo en una página.** Edita la página *Contacto*, añade el bloque Fluent Forms y elige el formulario. También puedes copiar su shortcode (`[fluentform id="1"]`), que aparece en la lista de formularios, y pegarlo en un bloque Shortcode.
+
+![Formulario de Fluent Forms en una página](assets/img/ud3/plugins-09-fluent-pagina.png)
+
+*Figura: el formulario insertado en una página del sitio.*
+
+3. **Consulta los envíos.** Cada vez que alguien envía el formulario, el mensaje queda guardado en Fluent Forms > Entradas, donde puedes leerlo, marcarlo como leído o exportarlo.
+
+![Entradas recibidas en Fluent Forms](assets/img/ud3/plugins-10-fluent-entradas.png)
+
+*Figura: un mensaje de prueba recibido a través del formulario.*
+
+> En nuestra máquina virtual el envío de correo no funciona, porque el servidor no tiene configurado ningún servicio de correo. Por eso es útil que Fluent Forms guarde los envíos en la base de datos: puedes comprobar que el formulario funciona sin recibir el correo. En un sitio real se usa un plugin SMTP (WP Mail SMTP) con una cuenta de correo del dominio.
+
+#### WPForms
+
+WPForms es otro constructor de formularios muy popular, con cientos de plantillas. Funciona de forma parecida a Fluent Forms, pero su versión gratuita (WPForms Lite) no guarda los envíos en la base de datos: solo los manda por correo. Por eso, en nuestras máquinas virtuales, sin correo, Fluent Forms es más práctico.
+
+1. **Crea el formulario.** Ve a WPForms > Añadir nuevo. Escribe un nombre (por ejemplo, *Solicitud de información*) y elige la plantilla Formulario de contacto simple.
+2. **Personalízalo.** En el constructor, añade campos desde Añadir campos y pulsa sobre un campo para cambiar sus opciones en Opciones de campo. En Ajustes > Notificaciones se indica a qué correo se envían los mensajes. Pulsa Guardar.
+3. **Insértalo.** Pulsa Incrustar o, desde el editor de la página, añade el bloque WPForms y elige el formulario.
+
+![Constructor de WPForms](assets/img/ud3/plugins-11-wpforms-editor.png)
+
+*Figura: el constructor de WPForms con la plantilla de contacto simple.*
+
+> No instales varios plugins para lo mismo: elige uno de los dos constructores de formularios.
+
+#### Wordfence
+
+Wordfence es el plugin de seguridad más instalado. Incluye un cortafuegos de aplicación web (WAF) que bloquea ataques conocidos, un análisis de malware que compara tus archivos con los originales, límite de intentos de inicio de sesión y doble factor de autenticación (2FA).
+
+Al activarlo pide registrar una licencia gratuita con un correo electrónico (botón Obtén tu licencia de Wordfence). Hasta que no se registra, el plugin muestra el aviso «La instalación de Wordfence está incompleta».
+
+![Licencia de Wordfence](assets/img/ud3/plugins-12-wordfence-licencia.png)
+
+*Figura: Wordfence pide registrar una licencia gratuita para completar la instalación.*
+
+Ejemplo: activar el doble factor para los administradores.
+
+1. **Activa 2FA en el sitio.** Ve a Wordfence > Seguridad de acceso > Ajustes y activa el interruptor Activar 2FA.
+2. **Elige quién lo usa.** En ¿Quién puede usar 2FA? indica, para cada rol, si el doble factor es Obligatorio, Opcional o No permitido. Lo recomendable es hacerlo obligatorio para el Administrador. Pulsa Guardar cambios.
+
+![Ajustes de 2FA de Wordfence por rol](assets/img/ud3/plugins-13-wordfence-2fa.png)
+
+*Figura: el doble factor configurado por rol.*
+
+3. **Configura tu cuenta.** En la pestaña Mi 2FA, escanea el código QR con una aplicación de autenticación del móvil (Google Authenticator, Microsoft Authenticator, FreeOTP…). Descarga los códigos de recuperación y guárdalos en lugar seguro: sirven para entrar si pierdes el móvil. Escribe el código de seis cifras que muestra la aplicación y pulsa Activar.
+
+![Configuración de Mi 2FA en Wordfence](assets/img/ud3/plugins-14-wordfence-qr.png)
+
+*Figura: la pantalla Mi 2FA. El código QR y los códigos de recuperación se han difuminado: son secretos.*
+
+A partir de ese momento, al iniciar sesión WordPress pedirá, además de la contraseña, el código que genera la aplicación.
+
+> Haz una copia de seguridad antes de activar el doble factor y no lo pruebes por primera vez con tu única cuenta de administrador: si algo falla, podrías quedarte sin acceso. Ten preparado otro administrador o los códigos de recuperación.
+
+#### WP 2FA
+
+Si solo necesitas el doble factor, sin el resto de funciones de Wordfence, WP 2FA es una alternativa más ligera y sencilla. No uses los dos a la vez.
+
+1. **Define la política.** Ve a WP 2FA > Políticas 2FA > Enforcement and exclusions. En Forzar el uso de 2FA en elige Todos los usuarios, Sólo para usuarios y perfiles específicos (por ejemplo, los administradores y editores) o No forzar a ningún usuario. Pulsa Save settings.
+
+![Políticas de WP 2FA](assets/img/ud3/plugins-15-wp2fa-politicas.png)
+
+*Figura: la política de obligatoriedad del doble factor en WP 2FA.*
+
+2. **Configura cada cuenta.** Cada usuario va a Usuarios > Perfil y, en Ajustes de la identificación de dos factores, pulsa Configurar 2FA. Un asistente le guía para escanear el código QR con la aplicación del móvil e introducir el primer código. Si la política lo obliga, el usuario tendrá que hacerlo en su siguiente inicio de sesión.
+
+![Configurar 2FA desde el perfil](assets/img/ud3/plugins-16-wp2fa-perfil.png)
+
+*Figura: el botón Configurar 2FA en el perfil del usuario.*
+
+#### LiteSpeed Cache
+
+Una caché guarda una copia ya generada de cada página, de modo que WordPress no tiene que ejecutar PHP ni consultar la base de datos en cada visita: la web responde mucho más rápido. LiteSpeed Cache es uno de los plugins de rendimiento más instalados y reúne dos tipos de funciones:
+
+- **Caché de páginas:** solo funciona si el servidor web es LiteSpeed (o con su CDN QUIC.cloud). En nuestro servidor, que usa Apache, el plugin muestra la advertencia «Las funciones de la caché de LSCache en esta página no están disponibles en este momento».
+- **Optimización de página:** minifica (elimina espacios y comentarios) y combina archivos CSS y JavaScript, carga las imágenes de forma diferida, etc. Estas funciones sí sirven en Apache.
+
+![Caché de LiteSpeed en un servidor Apache](assets/img/ud3/plugins-17-litespeed-cache.png)
+
+*Figura: la advertencia de LiteSpeed Cache en un servidor que no es LiteSpeed.*
+
+Ejemplo: minificar el CSS del sitio.
+
+1. Ve a LiteSpeed Cache > Optimización de página, pestaña Ajustes de CSS.
+2. Pon Minificar CSS en ON y pulsa Guardar cambios.
+3. Abre la web en una ventana privada y mira su código fuente (`Ctrl + U`): las hojas de estilo ya no se cargan desde el tema, sino desde `wp-content/litespeed/css/`, en versión minificada.
+4. Si algo se ve mal, vuelve a ponerlo en OFF y pulsa Purgar todo en el menú de LiteSpeed de la barra superior.
+
+![Optimización de página de LiteSpeed Cache](assets/img/ud3/plugins-18-litespeed-optimizacion.png)
+
+*Figura: las opciones de optimización de CSS de LiteSpeed Cache.*
+
+> Activa las optimizaciones de una en una y comprueba la web después de cada cambio: combinar o retrasar archivos puede romper el diseño o algunas funciones. En un servidor Apache, si quieres caché de páginas, plugins como WP Super Cache funcionan sin un servidor especial.
+
+#### Otros plugins populares
 
 | Categoría | Plugins | Para qué |
 | --- | --- | --- |
-| Formularios | **Contact Form 7**, WPForms Lite, Fluent Forms | Formularios de contacto e inscripción |
-| SEO | **Yoast SEO**, Rank Math | Títulos, metadescripciones, mapa del sitio XML, datos estructurados |
-| Antispam | **Akismet**, Antispam Bee | Filtrar comentarios y envíos de spam |
-| Seguridad | **Wordfence**, Limit Login Attempts Reloaded, Two Factor | Cortafuegos, análisis de malware, límite de intentos, doble factor |
-| Copias de seguridad | **UpdraftPlus**, All-in-One WP Migration, Duplicator | Copias programadas, restauración y migración |
-| Caché y rendimiento | WP Super Cache, W3 Total Cache, LiteSpeed Cache | Servir páginas en caché para responder más rápido |
-| Imágenes | Smush, EWWW Image Optimizer, Converter for Media | Comprimir imágenes y convertirlas a WebP |
+| Formularios | Contact Form 7 | Formularios sencillos basados en etiquetas |
+| SEO | Rank Math | Alternativa a Yoast SEO |
+| Antispam | Akismet, Antispam Bee | Filtrar comentarios y envíos de spam |
+| Seguridad | Limit Login Attempts Reloaded | Limitar los intentos de inicio de sesión |
+| Copias y migración | All-in-One WP Migration, Duplicator | Mover un sitio completo a otro servidor |
+| Imágenes | Smush, Converter for Media | Comprimir imágenes y convertirlas a WebP |
 | Constructores visuales | Elementor, Spectra, Kadence Blocks | Diseño de páginas avanzado |
-| Tienda en línea | **WooCommerce** | Productos, carrito, pagos y envíos |
+| Tienda en línea | WooCommerce | Productos, carrito, pagos y envíos |
 | Correo | WP Mail SMTP | Enviar el correo del sitio mediante un servidor SMTP fiable |
 | Legal y cookies | Complianz, CookieYes | Aviso de cookies y bloqueo previo al consentimiento (RGPD) |
 | Multilingüe | Polylang, TranslatePress | Sitio en varios idiomas |
-| Usuarios y roles | Members, User Role Editor | Crear roles y modificar capacidades |
-| Estadísticas | Site Kit by Google, Independent Analytics, Koko Analytics, WP Statistics | Visitas y comportamiento de los usuarios |
+| Usuarios y roles | Members, User Role Editor | Crear roles y modificar capacidades (apartado 9.2) |
+| Estadísticas | Site Kit by Google, Koko Analytics | Visitas y comportamiento de los usuarios |
 | Registro de actividad | Simple History, WP Activity Log | Quién hizo qué y cuándo en el panel |
-| Importación y exportación | WordPress Importer, WP All Import / WP All Export | Mover contenidos en XML o CSV |
-| Utilidades | Redirection, Create Block Theme, Classic Editor | Redirecciones 301, herramientas de tema, editor antiguo |
+| Utilidades | Redirection, Create Block Theme | Redirecciones 301, herramientas de tema |
 
-### 8.4 Configurar un plugin: ejemplo con Contact Form 7
+### 8.4 Un plugin propio
 
-1. Instala y activa Contact Form 7. Aparece el menú Contacto.
-2. En Contacto > Formularios de contacto, edita el formulario de ejemplo. Su plantilla usa etiquetas entre corchetes:
+Crear un plugin sencillo ayuda a entender cómo funciona WordPress por dentro. Vamos a crear uno que añade un shortcode `[aviso]`: un código entre corchetes que, al escribirlo en una página, se convierte en un recuadro de aviso de color. No hace falta saber PHP: basta con copiar el código con cuidado y entender qué hace cada parte.
 
-```text
-<label> Nombre (obligatorio)
-    [text* tu-nombre autocomplete:name] </label>
+Si quieres comprobar el resultado antes de hacerlo, puedes [descargar el plugin terminado](assets/descargas/iaw-avisos.zip).
 
-<label> Correo electrónico (obligatorio)
-    [email* tu-email autocomplete:email] </label>
+#### Paso 1. Crear el archivo del plugin
 
-<label> Curso de interés
-    [select tu-curso "Desarrollo web" "Sistemas" "Redes"] </label>
+Un plugin puede ser un único archivo PHP dentro de una carpeta. Lo creamos en nuestro ordenador:
 
-<label> Mensaje
-    [textarea tu-mensaje] </label>
-
-[acceptance acepto-privacidad] He leído y acepto la política de privacidad [/acceptance]
-
-[submit "Enviar"]
-```
-
-3. En la pestaña Correo, configura el destinatario y el cuerpo del mensaje con las mismas etiquetas (`[tu-nombre]`, `[tu-curso]`…).
-4. Copia el shortcode del formulario (`[contact-form-7 id="…" title="…"]`) y pégalo en la página *Contacto* con el bloque Shortcode.
-
-> En nuestra máquina virtual el envío de correo no funcionará: el servidor no tiene configurado ningún servicio de correo. Para un sitio real se usa un plugin SMTP (WP Mail SMTP) con un servicio de correo (la cuenta de correo del dominio, un proveedor de envío transaccional…). Para las prácticas, comprueba los envíos con un plugin como Flamingo, que guarda en la base de datos los mensajes recibidos por Contact Form 7.
-
-### 8.5 Un plugin propio
-
-Crear un plugin sencillo ayuda a entender cómo funciona WordPress por dentro y permite adaptar el sitio a una necesidad concreta sin depender de terceros. Vamos a crear un plugin que añade un shortcode `[aviso]` para mostrar un recuadro de aviso configurable.
-
-```bash
-sudo -u www-data mkdir -p /var/www/wordpress/wp-content/plugins/iaw-avisos
-sudo -u www-data nano /var/www/wordpress/wp-content/plugins/iaw-avisos/iaw-avisos.php
-```
+1. **Crea la carpeta.** En el Escritorio, crea una carpeta llamada `iaw-avisos` (en minúsculas y sin espacios).
+2. **Abre un editor de texto.** Usa el Bloc de notas o, mejor, Visual Studio Code. No uses Word: añade formato que estropea el código.
+3. **Copia el código.** Pega exactamente este contenido:
 
 ```php
 <?php
-/**
- * Plugin Name: IAW Avisos
- * Description: Añade el shortcode [aviso] para mostrar avisos destacados.
- * Version:     1.0.0
- * Author:      Tu nombre
- * License:     GPL-2.0-or-later
- * Text Domain: iaw-avisos
- */
+/*
+Plugin Name: IAW Avisos
+Description: Añade el shortcode [aviso] para mostrar un recuadro de aviso en cualquier página o entrada.
+Version: 1.0
+Author: Tu nombre
+*/
 
-// Impide que el archivo se ejecute si se accede a él directamente por URL.
+// Si alguien intenta abrir este archivo directamente desde el navegador, se detiene.
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-/**
- * Genera el HTML del shortcode.
- * Uso: [aviso tipo="importante" titulo="Matrícula"]Texto del aviso[/aviso]
- */
-function iaw_avisos_shortcode( $atts, $content = '' ) {
-    // Valores por defecto de los atributos.
-    $atts = shortcode_atts(
+// Esta función crea el recuadro del aviso.
+function iaw_mostrar_aviso( $atributos, $contenido = '' ) {
+
+    // Valores que se usan si no se indican en el shortcode.
+    $atributos = shortcode_atts(
         array(
-            'tipo'   => 'info',      // info | importante | exito
             'titulo' => 'Aviso',
+            'color'  => '#2a5542',
         ),
-        $atts,
-        'aviso'
+        $atributos
     );
 
-    $colores = array(
-        'info'       => '#21759b',
-        'importante' => '#b3261e',
-        'exito'      => '#2a5542',
-    );
-    $color = $colores[ $atts['tipo'] ] ?? $colores['info'];
+    // Limpiamos los datos antes de mostrarlos (seguridad).
+    $titulo = esc_html( $atributos['titulo'] );
+    $color  = esc_attr( $atributos['color'] );
+    $texto  = esc_html( $contenido );
 
-    // Escapamos siempre los datos antes de mostrarlos para evitar XSS.
-    return sprintf(
-        '<div class="iaw-aviso" style="border-left:6px solid %1$s;padding:1em;background:#f6f7f7;margin:1em 0">
-            <strong style="color:%1$s">%2$s</strong><br>%3$s
-        </div>',
-        esc_attr( $color ),
-        esc_html( $atts['titulo'] ),
-        wp_kses_post( $content )
-    );
+    // Devolvemos el HTML del recuadro.
+    return '<div style="border-left: 6px solid ' . $color . '; background: #f6f7f7; padding: 1em; margin: 1em 0;">'
+        . '<strong style="color: ' . $color . ';">' . $titulo . '</strong><br>'
+        . $texto
+        . '</div>';
 }
-add_shortcode( 'aviso', 'iaw_avisos_shortcode' );
+
+// Registramos el shortcode [aviso] y le decimos qué función debe usar.
+add_shortcode( 'aviso', 'iaw_mostrar_aviso' );
 ```
 
-Comprueba la sintaxis y actívalo:
+4. **Guárdalo.** Guarda el archivo dentro de la carpeta con el nombre `iaw-avisos.php`. En el Bloc de notas, elige Tipo: Todos los archivos y Codificación: UTF-8; si no, se guardará como `iaw-avisos.php.txt`.
 
-```bash
-php -l /var/www/wordpress/wp-content/plugins/iaw-avisos/iaw-avisos.php
-wp plugin activate iaw-avisos
-```
+#### Paso 2. Entender el código
 
-Úsalo en cualquier página con el bloque Shortcode:
+| Parte del código | Qué hace |
+| --- | --- |
+| `<?php` | Indica que empieza código PHP. Siempre es la primera línea. |
+| El comentario `/* ... */` del principio | Es la cabecera del plugin. WordPress lee `Plugin Name`, `Description`, `Version` y `Author` para mostrarlo en la lista de plugins. Sin `Plugin Name`, WordPress no lo reconoce. |
+| `if ( ! defined( 'ABSPATH' ) ) { exit; }` | Medida de seguridad: si alguien abre el archivo directamente desde el navegador, sin pasar por WordPress, se detiene. |
+| `function iaw_mostrar_aviso( ... ) { ... }` | Define una función: un bloque de instrucciones con nombre. Recibe los atributos del shortcode (`$atributos`) y el texto que va entre `[aviso]` y `[/aviso]` (`$contenido`). El prefijo `iaw_` evita que el nombre coincida con el de otro plugin. |
+| `shortcode_atts( array( ... ), $atributos )` | Fija los valores por defecto: si no se indica `titulo`, se usa «Aviso»; si no se indica `color`, se usa verde. |
+| `esc_html()` y `esc_attr()` | Limpian los textos antes de mostrarlos para que nadie pueda colar código malicioso en la página (ataques XSS). |
+| `return '<div ...>' . $titulo . ...` | Construye el HTML del recuadro. El punto (`.`) une textos en PHP. Lo que devuelve la función es lo que aparece en la página en lugar del shortcode. |
+| `add_shortcode( 'aviso', 'iaw_mostrar_aviso' )` | Registra el shortcode: cuando WordPress encuentre `[aviso]` en un contenido, llamará a la función `iaw_mostrar_aviso`. |
+
+#### Paso 3. Comprimir e instalar el plugin
+
+1. **Comprime la carpeta.** Pulsa con el botón derecho sobre la carpeta `iaw-avisos` y elige Comprimir en archivo ZIP (en Windows 11, Comprimir en > Archivo ZIP). Obtendrás `iaw-avisos.zip`. Comprime la carpeta, no solo el archivo PHP.
+2. **Súbelo a WordPress.** Ve a Plugins > Añadir plugin, pulsa Subir plugin, selecciona `iaw-avisos.zip` y pulsa Instalar ahora.
+
+![Subir el plugin propio](assets/img/ud3/propio-01-subir.png)
+
+*Figura: el ZIP del plugin seleccionado, listo para instalar.*
+
+3. **Actívalo.** Cuando aparezca «Plugin instalado correctamente», pulsa Activar plugin. *IAW Avisos* aparecerá en la lista de plugins con la descripción que escribimos en la cabecera.
+
+![Plugin propio instalado](assets/img/ud3/propio-02-instalado.png)
+
+*Figura: el plugin se ha instalado a partir del ZIP.*
+
+> Si al activarlo aparece un error, normalmente es un fallo al copiar el código: falta un punto y coma, una comilla o una llave. WordPress desactiva el plugin automáticamente y muestra la línea del error. Corrige el archivo, vuelve a comprimir la carpeta y súbela de nuevo eligiendo Reemplazar actual con la subida.
+
+#### Paso 4. Usar el shortcode
+
+Edita una página, añade un bloque Shortcode (escribe `/shortcode`) y escribe dentro el aviso. Puedes indicar el título y el color (en formato hexadecimal, como en CSS) o dejar los valores por defecto:
 
 ```text
-[aviso tipo="importante" titulo="Matrícula abierta"]El plazo termina el 30 de junio.[/aviso]
+[aviso titulo="Matrícula abierta" color="#b3261e"]El plazo de matrícula termina el 30 de junio.[/aviso]
+
+[aviso titulo="Nuevo curso"]En septiembre empieza el curso de Administración de Sistemas.[/aviso]
 ```
 
-Fíjate en tres buenas prácticas que aparecen en el código: la comprobación de `ABSPATH`, el prefijo `iaw_` en el nombre de la función (para no chocar con otros plugins) y el escapado de todo lo que se muestra (`esc_html`, `esc_attr`, `wp_kses_post`).
+![Shortcodes en el editor](assets/img/ud3/propio-03-shortcode.png)
+
+*Figura: dos avisos escritos en bloques Shortcode.*
+
+Guarda la página y ábrela: cada shortcode se ha convertido en un recuadro.
+
+![Resultado del plugin propio](assets/img/ud3/propio-04-resultado.png)
+
+*Figura: los dos avisos en la página publicada. El segundo usa el color por defecto.*
+
+Para modificar el plugin más adelante, cambia el archivo en tu ordenador, vuelve a comprimir la carpeta y súbela otra vez. También se puede editar desde Plugins > Editor de archivos de plugins, pero un error al guardar puede dejar el sitio sin funcionar, así que es mejor trabajar sobre tu copia y probar en un sitio de pruebas.
 
 ## 9. Usuarios y roles
 
@@ -1865,34 +2063,135 @@ El Superadministrador solo existe en las instalaciones multisitio (una red de va
 
 ### 9.1 Crear y gestionar usuarios
 
-- **Usuarios > Añadir usuario**: nombre de usuario, correo, contraseña y rol. Se puede enviar un aviso por correo a la persona.
-- **Usuarios > Todos los usuarios**: cambiar el rol de varios usuarios a la vez, restablecer contraseñas o eliminar cuentas. Al eliminar un usuario, WordPress pregunta a quién atribuir su contenido, para no perderlo.
-- **Perfil**: cada usuario puede cambiar su nombre visible, su contraseña, su biografía y generar contraseñas de aplicación (para acceder a la API REST desde otros programas).
-- **Ajustes > Generales**: si activas *Cualquiera puede registrarse*, elige con cuidado el rol por defecto (normalmente, *Suscriptor*).
+Los usuarios se pueden gestionar de tres formas: desde el panel de administración (lo habitual), desde la terminal con WP-CLI y directamente en la base de datos con phpMyAdmin (útil para recuperar el acceso cuando no se puede entrar al panel).
 
-Con WP-CLI:
+#### Desde el panel de administración
+
+1. **Crea el usuario.** Ve a Usuarios > Añadir usuario. Rellena el nombre de usuario y el correo (obligatorios), el nombre y los apellidos. WordPress genera una contraseña segura; puedes cambiarla o pulsar Mostrar para copiarla.
+2. **Elige el rol.** En el desplegable Perfil elige el rol (Suscriptor, Colaborador, Autor, Editor o Administrador). En WordPress en español, el rol aparece con el nombre *Perfil*.
+3. **Decide si avisarle.** Si marcas Enviar aviso al usuario, recibirá un correo con un enlace para establecer su contraseña (en nuestra máquina virtual no se envía correo). Pulsa Añadir usuario.
+
+![Añadir usuario desde el panel](assets/img/ud3/usuarios-01-anadir.png)
+
+*Figura: creación de la usuaria lucia con el rol Editor.*
+
+En Usuarios > Todos los usuarios aparecen todas las cuentas con su rol. Desde aquí puedes:
+
+- **Editar un usuario:** cambiar sus datos, su rol o su contraseña.
+- **Cambiar el rol de varios a la vez:** marca sus casillas, elige el rol en Cambiar perfil a… y pulsa Cambiar.
+- **Enviar el restablecimiento de la contraseña:** manda al usuario un enlace para crear una nueva.
+- **Borrar un usuario:** WordPress pregunta a quién atribuir su contenido, para no perderlo.
+
+![Lista de usuarios](assets/img/ud3/usuarios-02-lista.png)
+
+*Figura: la lista de usuarios con sus roles y las acciones de la usuaria lucia.*
+
+Además:
+
+- **Perfil:** cada usuario puede cambiar su nombre visible, su contraseña y su biografía, y generar contraseñas de aplicación (para acceder a la API REST desde otros programas).
+- **Ajustes > Generales:** si activas *Cualquiera puede registrarse*, elige con cuidado el perfil por defecto de los nuevos usuarios (normalmente, *Suscriptor*).
+
+#### Desde la terminal con WP-CLI
 
 ```bash
 wp user list --fields=ID,user_login,user_email,roles
 wp user create lucia lucia@ejemplo.com --role=editor --display_name="Lucía Pérez"
 wp user create pablo pablo@ejemplo.com --role=contributor
 wp user set-role pablo author
+wp user update pablo --user_pass="Cambiar123!"
 wp user delete pablo --reassign=1
 ```
 
-`create` muestra en pantalla la contraseña generada; el usuario debe cambiarla en su primer acceso.
+`create` muestra en pantalla la contraseña generada; el usuario debe cambiarla en su primer acceso. `--reassign=1` atribuye el contenido del usuario borrado al usuario con ID 1.
+
+#### Desde phpMyAdmin
+
+phpMyAdmin es una aplicación web para gestionar bases de datos MySQL desde el navegador. Se abre en `http://localhost:8080/phpmyadmin`. Inicia sesión con el usuario y la contraseña de la base de datos que creaste en el apartado 4.5 (`wpuser`). En el panel izquierdo, abre la base de datos `wordpress`.
+
+> Si no lo tienes instalado, instálalo en la VM con `sudo apt install phpmyadmin`. En el asistente, marca *apache2* con la barra espaciadora y responde *Sí* a configurar la base de datos con dbconfig-common.
+
+Los usuarios se guardan en dos tablas (el prefijo `wp_` puede ser otro si lo cambiaste al instalar):
+
+- **`wp_users`:** una fila por usuario con su nombre de usuario (`user_login`), su contraseña cifrada (`user_pass`), su correo y su fecha de alta.
+- **`wp_usermeta`:** datos adicionales de cada usuario, uno por fila. Entre ellos está su rol.
+
+![La tabla wp_users en phpMyAdmin](assets/img/ud3/pma-01-wp-users.png)
+
+*Figura: la tabla `wp_users`. Las contraseñas cifradas y el correo personal se han difuminado.*
+
+> Antes de modificar nada en la base de datos, haz una copia de seguridad (pestaña Exportar). Un error aquí puede dejar el sitio inaccesible.
+
+Ejemplo 1: cambiar la contraseña de un usuario. Es la forma de recuperar el acceso al panel cuando se ha olvidado la contraseña y no funciona el correo.
+
+1. Abre la tabla `wp_users` y pulsa Editar en la fila del usuario.
+2. En la fila `user_pass`, elige la función MD5 en la columna Función y escribe la nueva contraseña en Valor.
+3. Pulsa Continuar. phpMyAdmin ejecuta `UPDATE wp_users SET user_pass = MD5('...') WHERE ID = ...`.
+
+![Cambiar una contraseña con MD5](assets/img/ud3/pma-02-cambiar-contrasena.png)
+
+*Figura: la nueva contraseña con la función MD5.*
+
+El usuario ya puede entrar con la nueva contraseña. MD5 es un cifrado antiguo e inseguro, pero WordPress lo acepta y, en cuanto el usuario inicia sesión, sustituye ese valor por un cifrado moderno.
+
+Ejemplo 2: ver y cambiar el rol de un usuario. El rol se guarda en `wp_usermeta`, en la fila con `meta_key` igual a `wp_capabilities`, y el nivel en la fila `wp_user_level`. Pulsa la pestaña SQL de la tabla `wp_usermeta` y ejecuta:
+
+```sql
+SELECT umeta_id, user_id, meta_key, meta_value
+FROM wp_usermeta
+WHERE meta_key IN ('wp_capabilities', 'wp_user_level')
+ORDER BY user_id;
+```
+
+![Roles en la tabla wp_usermeta](assets/img/ud3/pma-03-capacidades.png)
+
+*Figura: el rol y el nivel de cada usuario.*
+
+El valor de `wp_capabilities` es un texto serializado de PHP. `a:1:{s:6:"editor";b:1;}` significa: una lista (`a`) de 1 elemento, cuyo nombre es un texto (`s`) de 6 caracteres, `editor`, con valor verdadero (`b:1`). Para cambiar el rol de un usuario, edita esa fila y escribe el del nuevo rol, con el número de caracteres correcto:
+
+| Rol | `wp_capabilities` | `wp_user_level` |
+| --- | --- | --- |
+| Administrador | `a:1:{s:13:"administrator";b:1;}` | 10 |
+| Editor | `a:1:{s:6:"editor";b:1;}` | 7 |
+| Autor | `a:1:{s:6:"author";b:1;}` | 2 |
+| Colaborador | `a:1:{s:11:"contributor";b:1;}` | 1 |
+| Suscriptor | `a:1:{s:10:"subscriber";b:1;}` | 0 |
+
+Ejemplo 3: crear un usuario completo. En la pestaña SQL de la tabla `wp_users`, ejecuta estas sentencias. La primera crea el usuario, la segunda guarda su identificador en una variable y la tercera le asigna el rol de autor:
+
+```sql
+INSERT INTO wp_users (user_login, user_pass, user_nicename, user_email, user_registered, display_name)
+VALUES ('pablo', MD5('Cambiar123!'), 'pablo', 'pablo@ejemplo.com', NOW(), 'Pablo Gómez');
+
+SET @id = LAST_INSERT_ID();
+
+INSERT INTO wp_usermeta (user_id, meta_key, meta_value) VALUES
+(@id, 'wp_capabilities', 'a:1:{s:6:"author";b:1;}'),
+(@id, 'wp_user_level', '2');
+```
+
+![Crear un usuario con SQL en phpMyAdmin](assets/img/ud3/pma-04-sql-crear-usuario.png)
+
+*Figura: las sentencias SQL en la pestaña SQL, listas para ejecutarse con Continuar.*
+
+El usuario *pablo* aparecerá en Usuarios > Todos los usuarios con el rol Autor y podrá iniciar sesión. Crear usuarios así solo tiene sentido para aprender cómo funciona WordPress por dentro o en una emergencia; en el día a día se usa el panel.
 
 ### 9.2 Roles personalizados
 
 A veces ningún rol predeterminado encaja. Por ejemplo, queremos un rol Revisor que pueda editar y publicar entradas de cualquiera (como un editor), pero no pueda borrar contenido ni gestionar páginas.
 
-**Opción visual: plugin Members** (o User Role Editor).
+#### Desde el panel: plugin Members
 
-1. Instala y activa *Members*. Aparece el menú Members > Roles.
-2. **Add New Role**: nombre *Revisor*; marca las capacidades necesarias (`read`, `edit_posts`, `edit_others_posts`, `edit_published_posts`, `publish_posts`, `upload_files`, `moderate_comments`) y deja sin marcar las de borrado y las de páginas.
-3. Asigna el rol a un usuario y comprueba lo que ve iniciando sesión con él (en una ventana privada del navegador).
+1. **Instala Members.** Instala y activa el plugin *Members* (o *User Role Editor*). Aparece el menú Members.
+2. **Crea el rol.** Ve a Members > Añadir nuevo perfil y escribe el nombre: *Revisor*.
+3. **Elige sus capacidades.** Las capacidades están agrupadas en pestañas (General, Entradas, Páginas, Medios…). Marca en la columna Conceder: Leer, Editar entradas, Editar entradas de otros, Editar entradas publicadas, Publicar entradas, Subir archivos y Moderar comentarios. Deja sin marcar las de borrar y las de páginas. El recuadro Perfil de la derecha cuenta las capacidades concedidas.
+4. **Guárdalo.** Pulsa Añadir perfil.
+5. **Asígnalo y compruébalo.** Asigna el rol a un usuario desde Usuarios y comprueba lo que ve iniciando sesión con él en una ventana privada del navegador.
 
-**Opción por terminal: WP-CLI**
+![Crear un rol con Members](assets/img/ud3/usuarios-03-rol-members.png)
+
+*Figura: el rol Revisor con las capacidades de entradas concedidas.*
+
+#### Desde la terminal con WP-CLI
 
 ```bash
 wp role create revisor "Revisor"
@@ -1901,32 +2200,35 @@ wp cap list revisor
 wp user set-role lucia revisor
 ```
 
+> Los roles y sus capacidades se guardan en la base de datos, en la opción `wp_user_roles` de la tabla `wp_options`, como un texto serializado muy largo. Se puede ver con phpMyAdmin, pero no conviene editarlo a mano: un carácter mal contado rompe todos los roles del sitio. Para los roles, usa el panel o WP-CLI.
+
 ### 9.3 Buenas prácticas con usuarios
 
-- **Principio de mínimo privilegio**: da a cada persona el rol mínimo que necesita. Quien solo escribe artículos no necesita ser administrador.
-- Pocas cuentas de administrador, nominales (una por persona, nunca compartidas) y con doble factor de autenticación (plugin *Two Factor*).
-- Contraseñas largas y únicas. Elimina o degrada las cuentas que ya no se usan.
-- Nunca uses `admin` como nombre de usuario: es el primero que prueban los ataques automatizados.
+- **Principio de mínimo privilegio:** da a cada persona el rol mínimo que necesita. Quien solo escribe artículos no necesita ser administrador.
+- **Pocas cuentas de administrador:** nominales (una por persona, nunca compartidas) y con doble factor de autenticación (Wordfence o WP 2FA, apartado 8.3).
+- **Contraseñas largas y únicas:** elimina o degrada las cuentas que ya no se usan.
+- **Nunca `admin` como nombre de usuario:** es el primero que prueban los ataques automatizados.
 
 ### **Práctica 3:** usuarios, roles y plugins
 
 **Enunciado**
 
-Amplía el sitio de la práctica 2 para que lo gestione un equipo de personas y para cubrir nuevas necesidades.
+Amplía el sitio de la práctica 2 para que lo gestione un equipo de personas y para cubrir nuevas necesidades del centro de formación con plugins, incluido uno propio.
 
 **Debes realizar:**
 
-1. **Usuarios.** Crea al menos un usuario de cada rol predeterminado (suscriptor, colaborador, autor y editor). Crea uno desde el panel y otro con WP-CLI.
-2. **Flujo editorial.** Con el colaborador, escribe una entrada y envíala a revisión; con el editor, revísala y publícala. Documenta con capturas qué ve cada rol en su menú.
-3. **Rol personalizado.** Crea el rol *Revisor* (o uno propio justificado) con un plugin o con WP-CLI, asígnalo y comprueba que sus permisos son los esperados.
-4. **Plugins.** Selecciona, instala y configura al menos cuatro plugins que respondan a estas necesidades, justificando la elección de cada uno con los criterios del apartado 8.2:
-   - Un formulario de contacto o de inscripción en la página *Contacto*.
-   - SEO básico (título y metadescripción de la portada, mapa del sitio XML).
-   - Protección del acceso (límite de intentos o doble factor).
-   - Uno más, a tu elección, que aporte una funcionalidad útil al centro de formación (calendario de eventos, galería, preguntas frecuentes, multilingüe…).
-5. **Plugin propio.** Instala el plugin `iaw-avisos` del apartado 8.5 y amplíalo con un nuevo tipo de aviso (`tipo="evento"`) con su propio color. Úsalo en una página.
+1. **Usuarios de cada rol.** Crea al menos un usuario de cada rol predeterminado: suscriptor, colaborador, autor y editor. Crea al menos uno desde el panel, otro con WP-CLI y otro desde phpMyAdmin (apartado 9.1).
+2. **Rol personalizado.** Crea con el plugin Members el rol *Revisor* del apartado 9.2, o uno propio justificado (por ejemplo, *Profesor*, que pueda escribir y publicar entradas de la categoría *Eventos* y subir archivos). Asígnalo a un usuario nuevo e inicia sesión con él para comprobar que sus permisos son los esperados.
+3. **Flujo editorial.** Con el colaborador, escribe una entrada y envíala a revisión; con el editor o el revisor, revísala y publícala. Documenta con capturas qué ve cada rol en su menú.
+4. **Plugins.** Instala y configura al menos tres de los plugins del apartado 8.3, cada uno con un ejemplo útil para el centro. Por ejemplo:
+   - Yoast SEO: frase clave, título SEO y meta descripción de la portada y de la página *Cursos*.
+   - UpdraftPlus: una copia de seguridad completa, descargada a tu ordenador, y la programación semanal.
+   - Fluent Forms o WPForms: un formulario de solicitud de información en la página *Contacto*.
+   - Wordfence o WP 2FA: doble factor obligatorio para los administradores.
+   - LiteSpeed Cache: minificación del CSS, comprobando que la web se sigue viendo bien.
+5. **Plugin propio.** Crea e instala el plugin `iaw-avisos` del apartado 8.4 y personalízalo. Por ejemplo, cambia el color por defecto por el de tu centro, añade un borde redondeado o un icono al título, o añade un atributo nuevo (como `fecha`, que se muestre debajo del título). Cambia la versión en la cabecera a `1.1`. Úsalo en al menos dos páginas.
 
-**Entrega:** documento con capturas, tabla de usuarios con su rol (sin contraseñas), tabla de plugins con su función, versión y justificación, y el código del plugin propio.
+**Entrega:** capturas de cada apartado, una tabla de usuarios con su rol (sin contraseñas), una tabla de plugins con su función, su versión y para qué lo has usado, y el `.zip` de tu plugin propio.
 
 ## 10. Sindicación de contenidos
 
