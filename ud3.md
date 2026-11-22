@@ -2106,7 +2106,7 @@ wp user delete pablo --reassign=1
 
 #### Desde phpMyAdmin
 
-phpMyAdmin es una aplicación web para gestionar bases de datos MySQL desde el navegador. Se abre en `http://localhost:8080/phpmyadmin`. Inicia sesión con el usuario y la contraseña de la base de datos que creaste en el apartado 4.5 (`wpuser`). En el panel izquierdo, abre la base de datos `wordpress`.
+phpMyAdmin es una aplicación web para gestionar bases de datos MySQL desde el navegador. Se abre en `https://localhost:8443/phpmyadmin`. Inicia sesión con el usuario y la contraseña de la base de datos que creaste en el apartado 4.5 (`wpuser`). En el panel izquierdo, abre la base de datos `wordpress`.
 
 > Si no lo tienes instalado, instálalo en la VM con `sudo apt install phpmyadmin`. En el asistente, marca *apache2* con la barra espaciadora y responde *Sí* a configurar la base de datos con dbconfig-common.
 
@@ -2242,90 +2242,106 @@ flowchart LR
     E[Feed externo<br/>p. ej. un blog de noticias] -->|RSS| W
 ```
 
-### 10.1 Feeds que genera WordPress
+Aunque nuestro sitio solo existe en `localhost`, podemos probar casi todo: el navegador y los programas de Windows sí llegan a la máquina virtual, y la máquina virtual tiene salida a Internet para leer feeds externos. Usaremos la dirección HTTPS del sitio (apartado 4.10).
+
+### 10.1 Los feeds que genera WordPress
 
 WordPress crea los feeds automáticamente, sin necesidad de plugins:
 
-| Feed | URL (con enlaces permanentes "bonitos") |
+| Feed | Dirección en nuestra máquina virtual |
 | --- | --- |
 | Últimas entradas (RSS 2.0) | `https://localhost:8443/feed/` |
 | Últimas entradas (Atom) | `https://localhost:8443/feed/atom/` |
 | Últimos comentarios | `https://localhost:8443/comments/feed/` |
 | Una categoría | `https://localhost:8443/category/noticias/feed/` |
-| Una etiqueta | `https://localhost:8443/tag/php/feed/` |
+| Una etiqueta | `https://localhost:8443/tag/matricula/feed/` |
 | Un autor | `https://localhost:8443/author/lucia/feed/` |
-| Comentarios de una entrada | `https://localhost:8443/mi-entrada/feed/` |
-| Resultados de una búsqueda | `https://localhost:8443/?s=moodle&feed=rss2` |
+| Comentarios de una entrada | La dirección de la entrada seguida de `feed/` |
+| Resultados de una búsqueda | `https://localhost:8443/?s=curso&feed=rss2` |
 
-Con los enlaces permanentes simples, las URL usan parámetros: `?feed=rss2`, `?cat=3&feed=rss2`…
+Con los enlaces permanentes simples, las direcciones usan parámetros: `?feed=rss2`, `?cat=3&feed=rss2`…
 
-En Ajustes > Lectura se decide cuántas entradas incluye el feed y si muestran el texto completo o solo el extracto (el extracto obliga al lector a visitar la web para leer el resto).
+Ejercicio: ver tu propio feed.
 
-Comprueba el feed desde la terminal:
+1. **Ábrelo en el navegador.** Escribe `https://localhost:8443/feed/`. Verás el XML del feed: el `<channel>` con el título y la descripción del sitio y, dentro, un `<item>` por cada entrada con su título (`<title>`), enlace (`<link>`), fecha (`<pubDate>`), categorías (`<category>`) y contenido.
 
-```bash
-curl -sk https://localhost:8443/feed/ | head -n 30
-```
+![El feed RSS en el navegador](assets/img/ud3/sindicacion-01-feed.png)
 
-Verás un XML como este (simplificado):
+*Figura: el feed de las últimas entradas abierto en el navegador.*
 
-```xml
-<rss version="2.0">
-  <channel>
-    <title>Centro de Formación IAW</title>
-    <link>https://localhost:8443</link>
-    <description>Cursos de informática</description>
-    <item>
-      <title>Abierto el plazo de matrícula</title>
-      <link>https://localhost:8443/abierto-el-plazo-de-matricula/</link>
-      <pubDate>Fri, 06 Nov 2026 09:00:00 +0000</pubDate>
-      <category>Noticias</category>
-      <description>El plazo de matrícula para el curso…</description>
-    </item>
-  </channel>
-</rss>
-```
+2. **Abre el feed de una categoría.** Prueba `https://localhost:8443/category/noticias/feed/`: solo aparecen las entradas de esa categoría.
+3. **Cambia lo que incluye.** Ve a Ajustes > Lectura. En Número de elementos recientes que se muestran en los feeds elige, por ejemplo, 5, y en Para cada entrada en el feed, incluir elige Extracto. Guarda y recarga el feed: ahora tiene menos elementos y cada uno solo trae un resumen, lo que obliga al lector a visitar la web para leer el resto.
 
-Puedes validar el feed en el [validador del W3C](https://validator.w3.org/feed/). Como nuestro sitio solo existe en `localhost`, el validador no puede descargarlo: abre el feed en el navegador, copia todo su contenido y pégalo en la pestaña Validate by Direct Input.
+![Ajustes de los feeds en Ajustes > Lectura](assets/img/ud3/sindicacion-02-lectura.png)
 
-### 10.2 Ofrecer la suscripción
+*Figura: el número de elementos del feed y si incluyen el texto completo o el extracto.*
 
-- Añade un enlace visible al feed: con el bloque Iconos sociales (incluye el icono RSS) o con un bloque Botones.
-- La cabecera HTML de WordPress ya incluye etiquetas `<link rel="alternate" type="application/rss+xml">`: los navegadores y lectores detectan el feed solo con escribir la URL del sitio.
-- Para que los visitantes reciban las novedades por correo, existen plugins de boletines que se alimentan del feed o de las entradas (MailPoet, Newsletter).
+4. **Valídalo.** Abre el [validador de feeds del W3C](https://validator.w3.org/feed/). Como tu sitio solo existe en `localhost`, el validador no puede descargarlo: copia todo el contenido del feed desde el navegador y pégalo en la pestaña Validate by Direct Input.
 
-### 10.3 Mostrar feeds externos en tu sitio
+### 10.2 Suscribirse al feed con un lector
 
-El bloque RSS muestra las últimas entradas de cualquier feed externo. Por ejemplo, para mostrar en la portada las novedades del blog oficial de WordPress:
+Un lector de feeds comprueba cada cierto tiempo los feeds a los que estás suscrito y te muestra las novedades, sin tener que visitar cada web. Lo más sencillo es usar una extensión del navegador de Windows, que ya conoce el aviso del certificado autofirmado de tu sitio:
 
-1. En el editor, inserta el bloque RSS.
-2. Escribe la URL `https://es.wordpress.org/feed/` (o la del blog del INCIBE, una revista de tecnología, etc.).
-3. En el panel del bloque, ajusta el número de elementos y si muestra fecha, autor y extracto.
+1. **Instala la extensión.** En Chrome o Edge, instala desde su tienda de extensiones un lector RSS, como Feedbro.
+2. **Suscríbete.** Abre la extensión, elige añadir un nuevo feed y pega `https://localhost:8443/feed/`. Aparecerán tus últimas entradas.
+3. **Comprueba que funciona.** Publica una entrada nueva en WordPress y actualiza el feed en la extensión: la entrada nueva aparece en la lista.
 
-Si necesitas importar de forma periódica las entradas de otros sitios como contenido propio, hay plugins agregadores (WP RSS Aggregator, Feedzy). Respeta siempre los derechos de autor: enlaza a la fuente original y no copies artículos completos sin permiso.
+Repite el proceso con el feed de una categoría para suscribirte solo a las noticias.
 
-### 10.4 Más allá del RSS: la API REST
+> También puedes usar Thunderbird (Nuevo > Canales y después Administrar suscripciones). Si no consigue descargar el feed, el motivo es el certificado autofirmado: es una limitación del laboratorio, que no ocurre en un sitio real con un certificado válido.
 
-WordPress también ofrece sus contenidos en JSON a través de su API REST, pensada para que otras aplicaciones (una app móvil, otra web, un script) lean y escriban contenido:
+### 10.3 Ofrecer la suscripción en tu sitio
 
-```bash
-curl -sk "https://localhost:8443/wp-json/wp/v2/posts?per_page=3&_fields=id,date,title,link"
-```
+- **Enlace visible al feed:** añade el bloque Iconos sociales en la cabecera o el pie, pulsa + y elige el icono RSS; en su enlace escribe la dirección de tu feed. También vale un bloque Botones con el texto «Suscríbete por RSS».
+- **Detección automática:** WordPress ya incluye en el código HTML de cada página etiquetas `<link rel="alternate" type="application/rss+xml">`. Por eso, en muchos lectores basta con escribir la dirección del sitio (`https://localhost:8443`) para que encuentren el feed.
+- **Boletines por correo:** para que los visitantes reciban las novedades por correo existen plugins como MailPoet o Newsletter. En nuestra máquina virtual no funcionarán porque no hay servicio de correo.
 
-```json
-[
-  {
-    "id": 42,
-    "date": "2026-11-06T10:00:00",
-    "link": "https://localhost:8443/abierto-el-plazo-de-matricula/",
-    "title": { "rendered": "Abierto el plazo de matrícula" }
-  }
-]
-```
+### 10.4 Mostrar feeds en tu sitio con el bloque RSS
 
-Leer contenido público no requiere autenticación; crearlo o modificarlo sí (por ejemplo, con una contraseña de aplicación del perfil del usuario).
+El bloque RSS muestra las últimas entradas de cualquier feed. Sirve para traer a tu web noticias de otros sitios relacionados con su temática.
 
-Además, gracias a oEmbed, si pegas la URL de una entrada de tu WordPress en otro WordPress, se muestra como una tarjeta incrustada con título, extracto e imagen.
+Ejercicio: una página *Actualidad* con noticias externas y propias.
+
+1. **Crea la página.** Crea una página llamada *Actualidad* y añade un encabezado «Novedades de WordPress».
+2. **Añade un feed externo.** Inserta el bloque RSS (escribe `/rss`), pega `https://es.wordpress.org/feed/` y pulsa Usar URL. Puedes usar cualquier otro feed relacionado con tu sitio: el de INCIBE, el de una revista de tecnología, el de un periódico…
+3. **Ajusta cómo se muestra.** En el panel Bloque elige el número de elementos y si se muestran el autor, la fecha y el extracto.
+
+![El bloque RSS en el editor](assets/img/ud3/sindicacion-03-bloque-rss.png)
+
+*Figura: el bloque RSS con el feed de es.wordpress.org y sus ajustes.*
+
+4. **Añade tus propias noticias.** Debajo, añade otro encabezado, «Últimas noticias del centro», y el bloque Últimas entradas. En su panel, en Filtros, elige la categoría *Noticias* y activa la fecha.
+5. **Publica y comprueba.** Las noticias externas se descargan desde Internet y las tuyas se actualizan solas cada vez que publicas una entrada en esa categoría.
+
+> Para tus propias entradas no uses el bloque RSS con tu feed: WordPress no puede descargar un feed de `https://localhost:8443`, porque el certificado es autofirmado y el puerto no es el habitual. En un sitio real sí funcionaría, pero el bloque Últimas entradas lo hace mejor sin pasar por el feed.
+
+![Resultado de la página con dos bloques RSS](assets/img/ud3/sindicacion-04-resultado-rss.png)
+
+*Figura: la página con las novedades de es.wordpress.org y, debajo, las noticias propias del centro.*
+
+Si necesitas copiar periódicamente las entradas de otros sitios como contenido propio, hay plugins agregadores (WP RSS Aggregator, Feedzy). Respeta siempre los derechos de autor: enlaza a la fuente original y no copies artículos completos sin permiso.
+
+### 10.5 Más allá del RSS: la API REST
+
+WordPress también ofrece sus contenidos en formato JSON a través de su API REST, pensada para que otras aplicaciones (una app móvil, otra web, un programa) lean y escriban contenido. Puedes verla directamente en el navegador:
+
+| Qué obtienes | Dirección |
+| --- | --- |
+| Las últimas entradas | `https://localhost:8443/wp-json/wp/v2/posts` |
+| Solo 3 entradas y algunos campos | `https://localhost:8443/wp-json/wp/v2/posts?per_page=3&_fields=id,date,title,link` |
+| Las páginas | `https://localhost:8443/wp-json/wp/v2/pages` |
+| Las categorías | `https://localhost:8443/wp-json/wp/v2/categories` |
+| Las entradas de una búsqueda | `https://localhost:8443/wp-json/wp/v2/posts?search=curso` |
+
+En Chrome o Edge, marca Dar formato al texto (en Firefox se muestra ya formateado) para leer el JSON con sangrías:
+
+![La API REST en el navegador](assets/img/ud3/sindicacion-05-api-rest.png)
+
+*Figura: las últimas entradas en JSON, con su identificador, fecha, enlace y título.*
+
+Leer contenido público no requiere autenticación; crearlo o modificarlo sí (por ejemplo, con una contraseña de aplicación generada en el perfil del usuario).
+
+> Desde la terminal de la VM se obtiene lo mismo con `curl`, por ejemplo: `curl -s "https://localhost:8443/feed/" | head -n 30` o `curl -s "https://localhost:8443/wp-json/wp/v2/posts?per_page=3"`.
 
 ## 11. Importar y exportar contenidos
 
@@ -2333,72 +2349,140 @@ Mover contenidos entre sitios es una tarea habitual: migrar un blog, fusionar do
 
 | Formato | Qué contiene | Herramienta | Uso típico |
 | --- | --- | --- | --- |
-| **WXR** (XML de WordPress) | Entradas, páginas, comentarios, categorías, etiquetas, menús, autores y referencias a los medios | *Herramientas > Exportar / Importar* | Pasar el contenido de un WordPress a otro |
-| **CSV** | Datos tabulares (entradas, usuarios, productos…) | Plugins (WP All Export / WP All Import, importadores de usuarios) | Intercambio con hojas de cálculo |
-| **JSON** | Contenido estructurado; patrones | API REST; exportación de patrones | Intercambio con otras aplicaciones |
-| **SQL** | La base de datos completa | `mysqldump`, `wp db export` | Copias de seguridad y migraciones completas |
-| **ZIP** | Archivos: temas, plugins, medios | Comprimir carpetas; Create Block Theme | Mover diseño y archivos |
-| **RSS** | Últimas entradas | Importador RSS | Traer contenido de otros blogs o plataformas |
+| WXR (XML de WordPress) | Entradas, páginas, comentarios, categorías, etiquetas, menús, autores y referencias a los medios | Herramientas > Exportar / Importar | Pasar el contenido de un WordPress a otro |
+| CSV | Datos en tabla (entradas, usuarios, productos…) | Plugins como WP All Import / WP All Export | Intercambio con hojas de cálculo |
+| JSON | Contenido estructurado | API REST; exportación de patrones | Intercambio con otras aplicaciones |
+| SQL | La base de datos completa | phpMyAdmin, `mysqldump` | Copias de seguridad y migraciones completas |
+| ZIP | Archivos: temas, plugins, medios | Create Block Theme, comprimir carpetas | Mover diseño y archivos |
+| RSS | Últimas entradas de un blog | Importador RSS | Traer contenido de otros blogs |
 
-### 11.1 Exportar e importar con las herramientas de WordPress
+Todos los ejercicios de este apartado se hacen en tu propio sitio.
 
-**Exportar:**
+### 11.1 Exportar con las herramientas de WordPress
 
-1. **Herramientas > Exportar**.
-2. Elige *Todo el contenido* o filtra por tipo (solo entradas, solo páginas, solo medios) y, en las entradas, por categoría, autor, fechas o estado.
-3. Pulsa Descargar el archivo de exportación: obtendrás un archivo `.xml`.
+1. **Abre el exportador.** Ve a Herramientas > Exportar.
+2. **Elige qué exportar.** Todo el contenido, o solo Entradas, Páginas o Medios. En las entradas puedes filtrar por categoría, autor, fechas y estado.
+3. **Descárgalo.** Pulsa Descargar el archivo de exportación. Obtendrás un archivo `.xml` con el nombre del sitio y la fecha.
 
-**Importar** en otro sitio:
+![Exportar contenidos](assets/img/ud3/importar-01-exportar.png)
 
-1. **Herramientas > Importar > WordPress > Instalar ahora** (instala el plugin oficial *WordPress Importer*) y después Ejecutar el importador.
-2. Sube el `.xml`.
-3. **Asigna los autores**: puedes crear usuarios nuevos o atribuir el contenido a usuarios existentes.
-4. Marca Descargar e importar archivos adjuntos: el importador descarga las imágenes desde el sitio original (por eso este debe seguir accesible durante la importación).
+*Figura: Herramientas > Exportar con la opción Entradas y sus filtros.*
 
-> En nuestro laboratorio, el sitio de pruebas (`http://localhost:8081`) puede no conseguir descargar los adjuntos de `https://localhost:8443`: WordPress bloquea por seguridad las descargas hacia `localhost` en puertos poco habituales, y además el certificado es autofirmado. El contenido se importa igualmente y las imágenes siguen enlazadas al sitio original, que está en la misma VM. Si quieres copiarlas, copia la carpeta `uploads`: `sudo cp -a /var/www/wordpress/wp-content/uploads/. /var/www/pruebas/wp-content/uploads/`.
+Abre el archivo con un editor de texto (o arrástralo al navegador): es un XML parecido al feed RSS, pero con mucha más información de cada entrada.
 
-> El archivo WXR no incluye los ajustes del sitio, los plugins, el tema, los widgets ni, en la mayoría de los casos, los ajustes de los plugins. Para una migración completa hace falta una copia de la base de datos y de `wp-content`, o un plugin de migración.
+> El archivo WXR no incluye los ajustes del sitio, los plugins, el tema, los widgets ni, en la mayoría de los casos, los ajustes de los plugins. Tampoco incluye las imágenes, solo sus direcciones. Para una migración completa hace falta una copia de la base de datos y de `wp-content`, o un plugin de migración.
 
-En Herramientas > Importar hay importadores para otras plataformas: Blogger, Tumblr, LiveJournal, Movable Type y un importador genérico de RSS.
+### 11.2 Importar un archivo WXR
 
-### 11.2 Con WP-CLI
+Ejercicio A: cargar contenido de prueba. El proyecto WordPress publica un archivo WXR con más de 100 entradas, páginas, comentarios e imágenes de ejemplo, pensado para probar temas. Es perfecto para ver cómo se comporta tu diseño con mucho contenido.
 
-```bash
-# Exportar solo las entradas de la categoría "noticias"
-# (www-data no puede escribir en /home/ubuntu, por eso usamos /tmp)
-wp export --post_type=post --category=noticias --dir=/tmp --filename_format=noticias.xml
+1. **Descarga el archivo.** Descarga [themeunittestdata.wordpress.xml](https://raw.githubusercontent.com/WPTT/theme-unit-test/master/themeunittestdata.wordpress.xml) (botón derecho > Guardar enlace como).
+2. **Instala el importador.** Ve a Herramientas > Importar y, en WordPress, pulsa Instalar ahora. Cuando termine, pulsa Ejecutar el importador.
 
-# Importar en el sitio de pruebas del apartado 4.11 (requiere el plugin wordpress-importer)
-WPP="sudo -u www-data /usr/local/bin/wp --path=/var/www/pruebas"
-$WPP plugin install wordpress-importer --activate
-$WPP import /tmp/noticias.xml --authors=create
-```
+![Importadores disponibles](assets/img/ud3/importar-02-importadores.png)
 
-### 11.3 Contenidos en CSV
+*Figura: el importador de WordPress instalado, con el enlace Ejecutar el importador.*
 
-WordPress no trae de serie un importador CSV para entradas, pero hay plugins que lo resuelven:
+3. **Sube el archivo.** Pulsa Seleccionar archivo, elige el XML y pulsa Subir archivo e importar.
+4. **Asigna los autores.** El importador muestra los autores del archivo. Para cada uno puedes crear un usuario nuevo con ese nombre o atribuir su contenido a un usuario existente (por ejemplo, a ti).
+5. **Importa los adjuntos.** Marca Descargar e importar archivos adjuntos: el importador descargará las imágenes desde el sitio original, que en este caso está en Internet.
 
-- **WP All Export** (gratuito) exporta entradas, páginas o usuarios a CSV o XML, eligiendo qué campos incluir arrastrándolos.
-- **WP All Import** (gratuito) importa un CSV o XML: subes el archivo, asignas cada columna a un campo (título, contenido, categoría, imagen destacada…) y lanzas la importación.
-- Para usuarios, plugins como *Import and export users and customers* importan y exportan cuentas desde CSV.
+![Asignar los autores al importar](assets/img/ud3/importar-03-autores.png)
 
-Ejemplo de CSV de cursos para importar como entradas:
+*Figura: la asignación de autores y la casilla para importar los adjuntos.*
+
+6. **Espera a que termine.** Puede tardar bastantes minutos, sobre todo por las imágenes. No cierres la pestaña mientras tanto. Al acabar aparece «Todo hecho. ¡Pásalo bien!». Revisa Entradas, Páginas y Medios: el sitio tiene ahora mucho contenido.
+
+![Importación terminada](assets/img/ud3/importar-04-resultado.png)
+
+*Figura: el final de una importación repetida. Los elementos que ya se habían importado se saltan con el aviso «ya existe».*
+
+> Si la importación se corta a medias (la página se queda en blanco o muestra un error), lo más habitual es que PHP haya agotado su tiempo máximo de ejecución. Comprueba que subiste `max_execution_time` a 120 en el apartado 4.4. Después, repite la importación con el mismo archivo: los elementos que ya se importaron se saltan y solo se añade lo que faltaba. Si sigue cortándose, desmarca Descargar e importar archivos adjuntos: las entradas se importan mucho más rápido, aunque sin imágenes.
+
+> Este contenido es solo para pruebas. Cuando termines, bórralo: en Entradas y en Páginas, filtra por el autor que asignaste, selecciónalas todas con la casilla de la cabecera, elige Mover a la papelera y vacía la papelera.
+
+Ejercicio B: exportar y recuperar una categoría. Así se comprueba que una copia en WXR sirve de verdad:
+
+1. Exporta solo las entradas de la categoría *Noticias* (Herramientas > Exportar > Entradas, Categorías: Noticias).
+2. Mueve esas entradas a la papelera y vacíala.
+3. Impórtalas con Herramientas > Importar > WordPress y el archivo que exportaste.
+4. Comprueba que han vuelto con su categoría, sus etiquetas y su fecha.
+
+> Si importas un archivo exportado desde otro WordPress que solo existe en `localhost`, las imágenes no se descargarán: la dirección `localhost` del otro sitio apunta a tu propia máquina. Las entradas se importan igualmente, pero sin sus imágenes.
+
+En Herramientas > Importar hay importadores para otras plataformas: Blogger, Tumblr, LiveJournal, Movable Type y RSS.
+
+### 11.3 Importar entradas desde un feed RSS
+
+El importador RSS crea entradas a partir de un feed. Sirve para traer a WordPress el contenido de un blog de otra plataforma.
+
+1. **Descarga un feed.** Abre en el navegador el feed de un blog externo, por ejemplo `https://es.wordpress.org/feed/`, y guárdalo con Ctrl + S como `feed.xml`.
+2. **Instala el importador.** En Herramientas > Importar, en RSS, pulsa Instalar ahora y después Ejecutar el importador.
+3. **Importa.** Sube `feed.xml` y pulsa Subir archivo e importar. Cada elemento del feed se convierte en una entrada.
+4. **Revisa y borra.** Mira cómo han quedado las entradas en Entradas y bórralas después: son artículos de otra web y no puedes publicarlos como propios.
+
+### 11.4 Contenidos en CSV
+
+Un CSV es una tabla guardada como texto, con los valores separados por comas, que se puede crear con Excel o LibreOffice Calc. WordPress no trae de serie un importador de CSV para entradas, pero el plugin WP All Import (gratuito) lo resuelve.
+
+Para el ejercicio usaremos este CSV con seis cursos y eventos. Puedes [descargarlo](assets/descargas/cursos.csv) o crearlo tú en una hoja de cálculo (guárdalo como CSV UTF-8 para que las tildes y la ñ se importen bien):
 
 ```csv
-titulo,contenido,categoria,fecha
-"Curso de HTML y CSS","Aprende a maquetar páginas web desde cero.",Cursos,2026-11-15
-"Curso de Linux","Administración básica de sistemas Linux.",Cursos,2026-12-01
-"Jornada de ciberseguridad","Charla sobre buenas prácticas de seguridad.",Eventos,2026-12-10
+titulo,contenido,categoria,etiquetas,fecha
+"Curso de HTML y CSS","Aprende a maquetar páginas web desde cero con HTML5 y CSS3. Duración: 40 horas.",Cursos,"html,css,web",2026-11-15
+"Curso de Linux","Administración básica de sistemas Linux: usuarios, permisos, paquetes y servicios. Duración: 60 horas.",Cursos,"linux,sistemas",2026-11-20
+...
 ```
 
-Guarda los CSV con codificación UTF-8 para que las tildes y la ñ se importen correctamente.
+Ejercicio: importar los cursos como entradas.
 
-### 11.4 Exportar en JSON con la API REST
+1. **Instala el plugin.** Instala y activa WP All Import. Aparece el menú All Import.
+2. **Sube el archivo.** Ve a All Import > Nueva importación, pulsa Subir un archivo y elige `cursos.csv`. Cuando termine la subida, en Create or modify… elige Entradas y pulsa Set Up Import.
+3. **Asigna las columnas.** Se abre la pantalla Drag & Drop. A la derecha aparece el primer registro del CSV con el nombre de cada columna (puedes pasar al siguiente con las flechas). Arrastra cada nombre de columna al campo correspondiente:
+   - En Título y contenido, arrastra `titulo` al título y `contenido` al cuadro del contenido. Se escriben como `{titulo[1]}` y `{contenido[1]}`.
+   - En Taxonomías, categorías, etiquetas, marca Categorías y arrastra `categoria`. Marca Etiquetas, elige la opción de varios valores separados por comas y arrastra `etiquetas`.
+   - En Otras Entrada opciones, en la fecha de publicación elige una fecha concreta y arrastra `fecha`.
 
-```bash
-curl -sk "https://localhost:8443/wp-json/wp/v2/posts?per_page=100" -o entradas.json
-curl -sk "https://localhost:8443/wp-json/wp/v2/pages?per_page=100" -o paginas.json
-```
+![Asignar columnas en WP All Import](assets/img/ud3/importar-05-csv-campos.png)
+
+*Figura: las columnas del CSV, a la derecha, asignadas al título y al contenido de la entrada.*
+
+4. **Revisa los ajustes de importación.** Pulsa Continue to Import Settings. Deja Create new Entradas for each record y pulsa Detección automática para que elija el Identificador único (sirve para que, si repites la importación, actualice las entradas en lugar de duplicarlas). Pulsa Continuar.
+5. **Lanza la importación.** En la pantalla Confirm & Run, pulsa el botón para confirmar y ejecutar. En unos segundos aparece «¡Importación completada!» con el número de registros procesados y creados, y el registro de lo que ha hecho.
+
+![Importación CSV terminada](assets/img/ud3/importar-06-csv-resultado.png)
+
+*Figura: los 6 registros del CSV importados como entradas nuevas.*
+
+6. **Comprueba el resultado.** En Entradas, filtra por la categoría *Cursos*: aparecen los cursos con su categoría, sus etiquetas y su fecha. Las entradas con una fecha futura quedan como Programadas: WordPress las publicará automáticamente ese día.
+
+![Entradas creadas desde el CSV](assets/img/ud3/importar-07-csv-entradas.png)
+
+*Figura: los cursos importados. Los de fecha futura aparecen como programados.*
+
+El mismo autor tiene WP All Export, que hace lo contrario: exporta entradas, páginas o usuarios a CSV o Excel eligiendo qué campos incluir. Para usuarios hay plugins específicos, como *Import and export users and customers*.
+
+### 11.5 Exportar la base de datos completa con phpMyAdmin
+
+El WXR solo lleva el contenido. Para llevarse todo el sitio (ajustes, usuarios, plugins, estilos del editor…) hay que exportar la base de datos completa en SQL:
+
+1. **Entra en phpMyAdmin.** Abre `https://localhost:8443/phpmyadmin` e inicia sesión con el usuario de la base de datos (apartado 9.1).
+2. **Selecciona la base de datos.** Pulsa `wordpress` en el panel izquierdo.
+3. **Exporta.** Pulsa la pestaña Exportar, deja el método de exportación Rápido y el formato SQL y pulsa Exportar. Se descarga un archivo `wordpress.sql`.
+
+![Exportar la base de datos con phpMyAdmin](assets/img/ud3/importar-08-phpmyadmin.png)
+
+*Figura: la pestaña Exportar de phpMyAdmin con el formato SQL.*
+
+Abre el archivo con un editor de texto: contiene las sentencias `CREATE TABLE` e `INSERT INTO` que vuelven a crear todas las tablas con sus datos. Para restaurarlo, se usa la pestaña Importar de phpMyAdmin con ese mismo archivo. Lo veremos en las copias de seguridad (apartado 12).
+
+> Restaurar un SQL sustituye todo el contenido actual de la base de datos por el de la copia. Pruébalo solo si tienes otra copia reciente.
+
+### 11.6 Exportar en JSON con la API REST
+
+Para entregar los datos a otra aplicación, abre en el navegador la dirección de la API REST (apartado 10.5), por ejemplo `https://localhost:8443/wp-json/wp/v2/posts?per_page=100`, y guarda la página con Ctrl + S como `entradas.json`. Repite con `pages` para las páginas y `categories` para las categorías.
+
+> Con WP-CLI, desde la terminal de la VM, se exporta e importa WXR con `wp export` y `wp import`, y la base de datos con `wp db export` y `wp db import`.
 
 ## 12. Copias de seguridad
 
@@ -2704,13 +2788,16 @@ Realiza las tareas de mantenimiento de tu sitio WordPress como lo haría la pers
 **Debes realizar:**
 
 1. **Sindicación.**
-   - Comprueba los feeds general, de una categoría y de comentarios de tu sitio, y valida el general en el validador del W3C.
-   - Suscríbete a tu feed desde un lector instalado en Windows (Thunderbird o una extensión lectora de RSS del navegador) y comprueba que aparece una entrada nueva al publicarla.
-   - Muestra en la portada las últimas noticias de un feed externo relacionado con la temática del sitio.
+   - Comprueba en el navegador los feeds general, de una categoría y de comentarios de tu sitio, cambia en Ajustes > Lectura el número de elementos y el extracto, y valida el feed general en el validador del W3C.
+   - Suscríbete a tu feed desde una extensión lectora de RSS del navegador (o desde Thunderbird) y comprueba que aparece una entrada nueva al publicarla.
+   - Añade un icono RSS visible en la cabecera o el pie que enlace a tu feed.
+   - Crea una página *Actualidad* con un bloque RSS de un feed externo relacionado con la temática del sitio y un bloque Últimas entradas con las de una de tus categorías.
 2. **Importación y exportación.**
-   - Exporta las entradas de la categoría *Noticias* en WXR e impórtalas en el sitio de pruebas del apartado 4.11, asignando los autores.
-   - Importa al menos cinco entradas desde un archivo CSV con un plugin.
-   - Obtén en JSON, con la API REST, el listado de las últimas entradas.
+   - Exporta las entradas de una categoría en WXR, muévelas a la papelera, vacíala y recupéralas importando el archivo.
+   - Importa el contenido de prueba oficial de WordPress (*Theme Unit Test*), revisa cómo se ve tu diseño con él y bórralo después.
+   - Importa al menos seis entradas desde un archivo CSV con WP All Import, con su categoría, sus etiquetas y su fecha.
+   - Exporta la base de datos completa en SQL con phpMyAdmin.
+   - Guarda en JSON, desde la API REST, el listado de las últimas entradas.
 3. **Copias de seguridad.**
    - Crea y programa el script de copia del apartado 12.2 y descarga una copia a tu equipo.
    - Configura UpdraftPlus con una copia programada y almacenamiento remoto.
@@ -2721,7 +2808,7 @@ Realiza las tareas de mantenimiento de tu sitio WordPress como lo haría la pers
    - Genera un informe HTML con GoAccess.
    - Instala un plugin de estadísticas y otro de registro de actividad, y muestra sus informes tras navegar por el sitio con varios usuarios.
 
-**Entrega:** documento con capturas y comandos, los archivos de exportación (XML, CSV y JSON) y un apartado de conclusiones con la política de mantenimiento que propondrías para el sitio: frecuencia de copias, retención, ubicación, frecuencia de actualizaciones e informes que revisarías cada mes.
+**Entrega:** documento con capturas y comandos, los archivos de exportación (XML, CSV, SQL y JSON) y un apartado de conclusiones con la política de mantenimiento que propondrías para el sitio: frecuencia de copias, retención, ubicación, frecuencia de actualizaciones e informes que revisarías cada mes.
 
 ## 15. Seguridad básica
 
@@ -2749,7 +2836,6 @@ Para desactivar XML-RPC (una vía antigua de acceso remoto muy usada en ataques 
 
 ## 16. Proyecto práctico final
 
-{% comment %}
 ### Enunciado
 
 Implanta, configura y diseña en WordPress la página web completa de una organización ficticia, instalada en una máquina virtual con Ubuntu Server 24.04 y accesible por HTTPS desde el equipo anfitrión con Windows. El proyecto integra todo lo trabajado en la unidad: instalación del servidor, diseño con plantillas, plugins, usuarios y roles, sindicación, importación y exportación, copias de seguridad, actualizaciones e informes de acceso. Partirás de una instalación limpia, distinta de la de las prácticas, o de la de las prácticas si la reinicias por completo.
@@ -2775,7 +2861,7 @@ Cada alumno tendrá asignado uno de estos tipos de organización:
 
 #### Parte obligatoria
 
-1. **Instalación del servidor.** VM de VirtualBox con Ubuntu Server 24.04, red NAT con reenvío de puertos limitado a `127.0.0.1`, pila LAMP, base de datos con usuario exclusivo, WordPress en español, WP-CLI, HTTPS con certificado autofirmado y redirección desde HTTP, y sitio de pruebas. Sin avisos críticos en *Salud del sitio*.
+1. **Instalación del servidor.** VM de VirtualBox con Ubuntu Server 24.04, red NAT con reenvío de puertos limitado a `127.0.0.1`, pila LAMP, base de datos con usuario exclusivo, WordPress en español, WP-CLI, HTTPS con certificado autofirmado y redirección desde HTTP. Sin avisos críticos en *Salud del sitio*.
 2. **Configuración.** Ajustes generales, de lectura, comentarios, medios y enlaces permanentes adecuados a la organización. Páginas legales: aviso legal, política de privacidad y política de cookies.
 3. **Contenido.** Al menos seis páginas con estructura jerárquica (con alguna página hija) y diez entradas en al menos tres categorías, con imágenes optimizadas, texto alternativo y fuentes citadas. Contenido propio, con licencia libre o con permiso de uso.
 4. **Diseño y plantillas.** Tema hijo de un tema de bloques con paleta de colores y tipografía propias en `theme.json`. Cabecera y pie personalizados, al menos dos plantillas creadas o modificadas (por ejemplo, una para una categoría y otra personalizada para la portada), un patrón sincronizado y una navegación con submenús. El sitio debe verse correctamente en el móvil.
@@ -2783,7 +2869,7 @@ Cada alumno tendrá asignado uno de estos tipos de organización:
 6. **Plugin propio.** Un plugin sencillo desarrollado por ti que aporte una función útil al sitio (por ejemplo, un shortcode con información de la organización, un aviso configurable o un bloque de horario), con cabecera correcta, prefijos, comprobación de `ABSPATH` y escapado de la salida.
 7. **Usuarios y roles.** Al menos cuatro usuarios con roles distintos, uno de ellos con un rol personalizado creado por ti. Demuestra el flujo editorial: un colaborador envía una entrada a revisión y un editor la publica.
 8. **Sindicación.** Enlace visible al feed RSS del sitio, feed de al menos una categoría comprobado en un lector, y un feed externo relacionado con la temática mostrado en alguna página.
-9. **Importación y exportación.** Importa parte del contenido desde un CSV y exporta el contenido en WXR, importándolo en un sitio de pruebas para verificarlo. Exporta también el tema hijo en `.zip`.
+9. **Importación y exportación.** Importa parte del contenido desde un CSV, exporta el contenido en WXR y comprueba que el archivo se puede volver a importar (por ejemplo, borrando una categoría de entradas y recuperándola desde el WXR). Exporta también la base de datos en SQL y el tema hijo en `.zip`.
 10. **Copias de seguridad.** Copias automáticas de la base de datos y de los archivos (script con `cron` o plugin), con al menos una copia fuera del servidor, y una restauración comprobada.
 11. **Actualizaciones.** Procedimiento de actualización seguro aplicado y documentado (copia previa, actualización y verificación), y actualizaciones automáticas configuradas de forma justificada.
 12. **Informes de acceso.** Un plugin de estadísticas, un registro de actividad y un informe de los registros de Apache (comandos o GoAccess) con su interpretación: páginas más visitadas, origen de las visitas, errores 404 e intentos de acceso sospechosos.
@@ -2793,49 +2879,57 @@ Cada alumno tendrá asignado uno de estos tipos de organización:
 Estos apartados no son obligatorios, pero permiten mejorar la calificación del proyecto:
 
 1. **Opcional A: tienda en línea.** Instala y configura WooCommerce con al menos cinco productos (importados desde CSV), categorías, gastos de envío, impuestos y un método de pago en modo de pruebas. Realiza un pedido completo con una cuenta de cliente.
-2. **Opcional B: copias en la nube.** Envía automáticamente las copias de seguridad a un almacenamiento en la nube (Google Drive, Dropbox u otro) con UpdraftPlus o con la herramienta `rclone` desde el script de copia, con una política de retención que borre las copias antiguas. Demuestra una restauración desde la nube. No muestres tokens ni credenciales en el vídeo.
+2. **Opcional B: copias en la nube.** Envía automáticamente las copias de seguridad a un almacenamiento en la nube (Google Drive, Dropbox u otro) con UpdraftPlus o con la herramienta `rclone` desde el script de copia, con una política de retención que borre las copias antiguas. Demuestra una restauración desde la nube. No muestres tokens ni credenciales en el manual.
 3. **Opcional C: sitio multilingüe.** Traduce las páginas principales y el menú a un segundo idioma con Polylang o TranslatePress, con selector de idioma.
 
 ### Entrega
 
-No se entregará una memoria escrita ni en papel. La entrega principal será un videotutorial que muestre el sitio y explique el trabajo realizado. Súbelo a YouTube con la visibilidad Oculto y entrega el enlace. La duración deberá estar comprendida entre 10 y 20 minutos.
+La entrega principal será un manual completo en PDF que documente la implantación del sitio paso a paso. Debe estar redactado de forma que otra persona, siguiéndolo, pudiera montar un sitio igual desde cero.
 
-En el videotutorial:
+El manual tendrá esta estructura:
 
-- Presenta la organización, los objetivos del sitio y su estructura, recorriendo la web pública en el ordenador y en el móvil.
-- Muestra la máquina virtual, las reglas de reenvío de puertos de la red NAT y el acceso por HTTPS desde el host.
-- Explica el tema hijo, las plantillas, las partes de plantilla y el patrón sincronizado.
-- Enseña los plugins instalados y su configuración, justificando su elección.
-- Muestra el código del plugin propio, explícalo brevemente y comprueba que funciona.
-- Inicia sesión con los distintos usuarios y muestra las diferencias entre sus roles y el flujo editorial.
-- Muestra los feeds, la importación CSV y la exportación e importación WXR.
-- Explica la política de copias de seguridad y muestra una restauración.
-- Muestra una actualización realizada con el procedimiento seguro.
-- Presenta e interpreta los informes de acceso y de actividad.
-- Si se realizan, presenta los apartados opcionales.
+1. **Portada:** título del proyecto, organización, nombre del alumno, módulo y fecha.
+2. **Índice** con los números de página.
+3. **Introducción:** la organización, los objetivos del sitio y su estructura (mapa de páginas y menús).
+4. **Un capítulo por cada apartado obligatorio** (instalación, configuración, contenido, diseño, plugins, plugin propio, usuarios, sindicación, importación y exportación, copias, actualizaciones e informes). En cada uno:
+   - Explica qué se ha hecho y por qué (justifica las decisiones, como la elección de cada plugin con los criterios del apartado 8.2).
+   - Describe los pasos seguidos, con capturas de pantalla numeradas y con pie de figura.
+   - Incluye los comandos y fragmentos de código como texto, no como imagen, para que se puedan copiar.
+   - Muestra la evidencia del resultado (la web pública, el panel, la terminal…).
+5. **Capítulo de problemas y soluciones:** errores encontrados durante el proyecto y cómo se resolvieron.
+6. **Conclusiones:** la política de mantenimiento que propones para el sitio (frecuencia de copias, retención, ubicación, actualizaciones e informes que revisarías cada mes) y una valoración personal.
+7. **Anexos:** tabla de usuarios con su rol (sin contraseñas), tabla de plugins con su versión y función, código completo del plugin propio y fuentes consultadas.
+8. **Apartados opcionales,** si se realizan, en capítulos propios.
 
-Entrega además el `.zip` del tema hijo, el código fuente del plugin propio, el archivo de exportación WXR y el CSV de importación. No incluyas contraseñas, claves privadas ni datos personales reales; oculta cualquier dato sensible que aparezca en el vídeo (contraseñas, claves, direcciones IP de tu casa, correos personales).
+Formato:
+
+- Un único archivo PDF con el nombre `Apellidos_Nombre_UD3_Proyecto.pdf`.
+- Títulos numerados, texto justificado, capturas legibles (recorta lo que no aporte información) y páginas numeradas.
+- Se valorará la redacción, la ortografía y la claridad tanto como el contenido técnico.
+
+Entrega además, junto al PDF, el `.zip` del tema hijo, el `.zip` del plugin propio, el archivo de exportación WXR, el CSV de importación y la exportación SQL de la base de datos.
+
+No incluyas contraseñas, claves privadas ni datos personales reales en el manual: tapa o difumina en las capturas cualquier dato sensible (contraseñas, claves, códigos QR del doble factor, direcciones IP de tu casa, correos personales).
 
 ### Rúbrica orientativa
 
 | Apartado | Qué se valora |
 |---|---|
-| Instalación del servidor | VM y red NAT correctas; LAMP configurado; HTTPS y sitio de pruebas operativos. |
+| Instalación del servidor | VM y red NAT correctas; LAMP configurado; HTTPS operativo. |
 | Configuración y contenido | Ajustes adecuados, páginas legales, contenido coherente, bien estructurado y con fuentes. |
 | Diseño y plantillas | Tema hijo correcto, plantillas y partes personalizadas, patrón, coherencia visual y adaptación al móvil. |
 | Plugins | Selección justificada, configuración correcta y funcionamiento. |
 | Plugin propio | Estructura correcta, buenas prácticas de seguridad, utilidad y claridad del código. |
 | Usuarios y roles | Roles adecuados, rol personalizado y flujo editorial demostrado. |
-| Sindicación e intercambio de contenidos | Feeds ofrecidos y consumidos; importación CSV y exportación/importación WXR verificadas. |
+| Sindicación e intercambio de contenidos | Feeds ofrecidos y consumidos; importación CSV, exportación e importación WXR y exportación SQL verificadas. |
 | Mantenimiento | Copias automáticas fuera del servidor y restauración probada; actualización segura. |
 | Informes | Estadísticas, registro de actividad e informe de registros, con interpretación. |
-| Videotutorial | Explicación clara y ordenada, demostraciones legibles y protección de datos sensibles. |
+| Manual en PDF | Estructura completa, pasos reproducibles, capturas legibles con pie de figura, código como texto, redacción y ortografía cuidadas y protección de datos sensibles. |
 | Opcionales | Tienda, copias en la nube o sitio multilingüe, con evidencia y explicación. |
 
 ### Criterios de finalización
 
-La parte obligatoria estará completa cuando el sitio sea accesible por HTTPS desde el navegador del host; tenga el contenido, las páginas legales, el tema hijo, las plantillas y el patrón indicados; funcionen los cinco plugins y el plugin propio; existan los usuarios con sus roles, incluido el rol personalizado; se ofrezcan y consuman feeds; se haya importado contenido desde CSV y exportado e importado en WXR; existan copias automáticas con una restauración comprobada; se haya documentado una actualización segura; y se presenten los informes de acceso y de actividad. El videotutorial debe mostrar evidencias de todo ello y estar disponible mediante un enlace de YouTube con visibilidad Oculto (no listado). También se entregarán el `.zip` del tema hijo, el código del plugin propio, el archivo WXR y el CSV. Los apartados opcionales A, B y C se valoran de forma adicional.
-{% endcomment %}
+La parte obligatoria estará completa cuando el sitio sea accesible por HTTPS desde el navegador del host; tenga el contenido, las páginas legales, el tema hijo, las plantillas y el patrón indicados; funcionen los cinco plugins y el plugin propio; existan los usuarios con sus roles, incluido el rol personalizado; se ofrezcan y consuman feeds; se haya importado contenido desde CSV y exportado y reimportado en WXR; existan copias automáticas con una restauración comprobada; se haya documentado una actualización segura; y se presenten los informes de acceso y de actividad. El manual en PDF debe documentar con evidencias todo ello siguiendo la estructura indicada. También se entregarán el `.zip` del tema hijo, el `.zip` del plugin propio, el archivo WXR, el CSV y la exportación SQL. Los apartados opcionales A, B y C se valoran de forma adicional.
 
 ## 17. Fuentes y documentación
 

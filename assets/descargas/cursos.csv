@@ -1,0 +1,7 @@
+titulo,contenido,categoria,etiquetas,fecha
+"Curso de HTML y CSS","Aprende a maquetar páginas web desde cero con HTML5 y CSS3. Duración: 40 horas.",Cursos,"html,css,web",2026-11-15
+"Curso de Linux","Administración básica de sistemas Linux: usuarios, permisos, paquetes y servicios. Duración: 60 horas.",Cursos,"linux,sistemas",2026-11-20
+"Curso de redes","Direccionamiento IP, subredes, routers y switches. Duración: 50 horas.",Cursos,"redes,ip",2026-11-25
+"Curso de bases de datos","Diseño de bases de datos y consultas SQL con MySQL. Duración: 50 horas.",Cursos,"sql,mysql",2026-12-01
+"Jornada de ciberseguridad","Charla abierta sobre buenas prácticas de seguridad en Internet.",Eventos,"seguridad",2026-12-10
+"Visita a un centro de datos","Excursión para conocer por dentro un centro de datos profesional.",Eventos,"sistemas,visita",2026-12-15
