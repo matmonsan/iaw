@@ -923,7 +923,7 @@ Submenús:
 - **Importar y Exportar:** mover contenidos entre sitios (apartado 11).
 - **Salud del sitio:** la pantalla de la captura. El número junto al menú indica los errores críticos.
 - **Exportar los datos personales y Borrar los datos personales:** atender las solicitudes que el RGPD reconoce a las personas usuarias. Se introduce el correo de la persona, WordPress le envía un mensaje para confirmar la solicitud y, una vez confirmada, genera un archivo con sus datos o los elimina.
-- **Editor de archivos de temas y Editor de archivos de plugins:** permiten modificar el código de temas y plugins desde el navegador. Son peligrosos: un error de sintaxis puede dejar el sitio inaccesible, y si alguien consigue entrar como administrador puede usarlos para inyectar código malicioso. Los desactivaremos con `DISALLOW_FILE_EDIT` (apartado 13.4), y entonces dejarán de aparecer en el menú.
+- **Editor de archivos de temas y Editor de archivos de plugins:** permiten modificar el código de temas y plugins desde el navegador. Son peligrosos: un error de sintaxis puede dejar el sitio inaccesible, y si alguien consigue entrar como administrador puede usarlos para inyectar código malicioso. Los desactivaremos con `DISALLOW_FILE_EDIT` (apartado 13.3), y entonces dejarán de aparecer en el menú.
 
 ### 5.10 Ajustes
 
@@ -2494,43 +2494,94 @@ Una copia de seguridad es el seguro de vida del sitio: permite recuperarse de un
 
 Preguntas que debe responder tu política de copias:
 
-- **Qué**: base de datos + `wp-content` + `wp-config.php` (y conviene anotar las versiones de WordPress y de PHP).
-- **Cuándo**: con una frecuencia acorde a lo que cambia el sitio (un periódico, cada hora; una web corporativa, a diario o semanalmente) y siempre antes de actualizar.
-- **Cuánto tiempo**: la retención (por ejemplo, 7 copias diarias y 4 semanales).
-- **Dónde**: fuera del propio servidor.
-- **Cómo se restaura**: un procedimiento documentado y probado.
+- **Qué:** la base de datos, la carpeta `wp-content` (temas, plugins y archivos subidos) y `wp-config.php`. Conviene anotar también las versiones de WordPress y de PHP.
+- **Cuándo:** con una frecuencia acorde a lo que cambia el sitio (un periódico, cada hora; una web corporativa, a diario o semanalmente) y siempre antes de actualizar.
+- **Cuánto tiempo:** la retención, por ejemplo 7 copias diarias y 4 semanales.
+- **Dónde:** fuera del propio servidor.
+- **Cómo se restaura:** un procedimiento documentado y probado.
 
-### 12.1 Copia manual desde la terminal
+Veremos cuatro formas de hacer copias, de la más sencilla a la más técnica:
 
-**Base de datos** (con WP-CLI, que usa los datos de `wp-config.php`):
+| Método | Ventajas | Inconvenientes |
+| --- | --- | --- |
+| Plugin (UpdraftPlus) | Todo desde el panel, programable, restauración guiada, almacenamiento remoto | Consume recursos del sitio; depende del plugin |
+| phpMyAdmin | Copia exacta de la base de datos desde el navegador | Solo la base de datos, no los archivos |
+| Instantánea de VirtualBox | Copia de todo el servidor en segundos y vuelta atrás inmediata | Todo o nada; ocupa mucho espacio; está en el mismo equipo |
+| Script en la terminal | Control total y automatizable sin plugins | Requiere acceso SSH y conocimientos de Linux |
 
-```bash
-mkdir -p ~/backups
-wp db export - | gzip > ~/backups/bd_$(date +%F_%H%M).sql.gz
-```
+### 12.1 Copias con UpdraftPlus
 
-Sin WP-CLI se obtiene lo mismo con `mysqldump`:
+En el apartado 8.3 instalamos UpdraftPlus e hicimos una copia manual. Para que sea una política de copias de verdad, hay que programarla y llevarla fuera del servidor.
 
-```bash
-mysqldump --no-tablespaces -u wpuser -p wordpress | gzip > ~/backups/bd_$(date +%F_%H%M).sql.gz
-```
+#### Programar las copias
 
-**Archivos:**
+1. **Abre los ajustes.** Ve a Ajustes > Copias de seguridad de UpdraftPlus, pestaña Ajustes.
+2. **Elige la frecuencia.** En Programación de copia de seguridad de archivos elige, por ejemplo, Weekly (semanal) y en la de base de datos, Daily (diaria): la base de datos cambia cada vez que se publica algo; los archivos, mucho menos.
+3. **Elige cuántas conservar.** En retener esta cantidad de copias indica cuántas se guardan antes de borrar la más antigua (por ejemplo, 4 de archivos y 7 de base de datos).
+4. **Elige dónde guardarlas.** En Selecciona tu ubicación de almacenamiento remoto pulsa un servicio (Google Drive, Dropbox, FTP, correo electrónico…) y sigue los pasos para conectarlo. Si no eliges ninguno, las copias se quedan en el propio servidor.
+5. **Guarda.** Pulsa Guardar cambios.
 
-```bash
-sudo tar -czf ~/backups/archivos_$(date +%F_%H%M).tar.gz -C /var/www wordpress
-ls -lh ~/backups
-```
+![Programación de copias en UpdraftPlus](assets/img/ud3/copias-01-updraft-ajustes.png)
 
-**Descargar las copias a tu equipo** (desde PowerShell en Windows), para cumplir la regla de la copia fuera del servidor:
+*Figura: copias semanales de archivos y diarias de base de datos, y los almacenamientos remotos disponibles.*
 
-```powershell
-scp -P 2222 "usuario@localhost:~/backups/*.gz" .
-```
+> UpdraftPlus programa las copias con el cron de WordPress, que se ejecuta cuando alguien visita el sitio. En nuestra máquina virtual, si nadie la usa, las copias programadas no se lanzarán hasta la siguiente visita.
 
-### 12.2 Automatizar las copias
+#### Restaurar una copia
 
-Crea un script:
+Ejercicio: simular un desastre y recuperar el sitio.
+
+1. **Haz una copia.** En la pestaña Copia de seguridad / Restaurar pulsa Hacer ahora una copia de seguridad y espera a que termine.
+2. **Provoca el desastre.** Borra una página y vacía la papelera (o desactiva un plugin, o cambia el título del sitio). Comprueba que la página ya no existe.
+3. **Inicia la restauración.** En Copias de seguridad existentes, pulsa Restaurar en la copia que acabas de hacer.
+4. **Elige qué restaurar.** Marca los componentes que quieres recuperar: Base de datos, Plugins, Temas, Subidas u Otros. Para recuperar una página basta con la base de datos. Pulsa Siguiente.
+
+![Elegir los componentes a restaurar](assets/img/ud3/copias-02-updraft-restaurar.png)
+
+*Figura: el primer paso de la restauración, con la base de datos seleccionada.*
+
+5. **Confirma.** UpdraftPlus prepara los archivos de la copia y muestra un resumen. Pulsa Restaurar.
+6. **Espera sin cerrar la página.** Verás el progreso y un registro de lo que hace. Al acabar aparece una marca verde, el mensaje «Restore successful!» y el botón Volver a la configuración de UpdraftPlus.
+7. **Comprueba el resultado.** La página borrada ha vuelto.
+
+![Restauración terminada](assets/img/ud3/copias-03-updraft-restaurado.png)
+
+*Figura: la restauración terminada correctamente.*
+
+> No cierres la pestaña ni pierdas la conexión durante la restauración: el sitio puede quedarse a medias y mostrando «Temporalmente no disponible por mantenimiento programado». Si ocurre, borra el archivo `.maintenance` de la carpeta de WordPress (`sudo rm /var/www/wordpress/.maintenance`) y repite la restauración. Nos pasó al preparar estos apuntes.
+
+### 12.2 Copia de la base de datos con phpMyAdmin
+
+En el apartado 11.5 exportamos la base de datos completa en SQL desde la pestaña Exportar de phpMyAdmin. Ese archivo es una copia de seguridad de la base de datos. Para restaurarla:
+
+1. **Haz antes otra copia.** Restaurar sustituye todo el contenido actual por el de la copia.
+2. **Abre la pestaña Importar.** En phpMyAdmin, selecciona la base de datos `wordpress` y pulsa Importar.
+3. **Sube la copia.** Pulsa Seleccionar archivo, elige el `.sql` (también admite `.sql.zip` o `.sql.gz`) y pulsa Importar al final de la página.
+4. **Comprueba el sitio.** Al terminar, phpMyAdmin indica cuántas consultas se han ejecutado. Abre la web y el panel para comprobar que todo funciona.
+
+![La pestaña Importar de phpMyAdmin](assets/img/ud3/copias-04-phpmyadmin-importar.png)
+
+*Figura: la pestaña Importar, con el límite de tamaño del archivo (100 MB, según `upload_max_filesize`).*
+
+Esta copia solo incluye la base de datos: el contenido, los usuarios y los ajustes. Las imágenes, los temas y los plugins están en `wp-content` y hay que copiarlos aparte (con UpdraftPlus o con el script del apartado 12.4).
+
+### 12.3 Instantáneas de VirtualBox
+
+VirtualBox permite tomar una instantánea (*snapshot*) de la máquina virtual: guarda el estado completo del disco en ese momento (sistema, configuración y WordPress).
+
+1. **Toma la instantánea.** Con la VM apagada, selecciónala en VirtualBox, abre su menú (los tres puntos o Máquina) > Instantáneas y pulsa Tomar. Dale un nombre descriptivo, como *Antes de actualizar plugins*.
+2. **Vuelve atrás si algo sale mal.** Selecciona la instantánea y pulsa Restaurar. La VM vuelve exactamente al estado de ese momento.
+3. **Borra las que ya no necesites.** Cada instantánea ocupa espacio en el disco del ordenador.
+
+Para tener una copia de la VM completa fuera de VirtualBox, usa Archivo > Exportar servicio virtualizado: genera un archivo `.ova` que se puede guardar en un disco externo.
+
+Es ideal justo antes de una actualización importante, pero no sustituye a las copias de WordPress: es una copia "de todo o nada", ocupa mucho y se guarda en el mismo equipo que la VM. Si se estropea el disco del ordenador, se pierden ambas.
+
+### 12.4 Automatizar las copias con un script
+
+Si tienes acceso a la terminal del servidor, puedes automatizar las copias sin plugins con un script y el programador de tareas `cron`. Es lo que se hace en los servidores profesionales.
+
+Crea el script:
 
 ```bash
 sudo nano /usr/local/bin/backup-wordpress.sh
@@ -2573,49 +2624,22 @@ sudo crontab -e
 30 3 * * * /usr/local/bin/backup-wordpress.sh
 ```
 
-### 12.3 Copias con un plugin: UpdraftPlus
+Para cumplir la regla de la copia fuera del servidor, descárgalas a tu equipo desde PowerShell en Windows:
 
-Los plugins de copia son la opción más cómoda cuando no se tiene acceso a la terminal (por ejemplo, en un *hosting* compartido).
+```powershell
+scp -P 2222 "usuario@localhost:/var/backups/wordpress/*.gz" .
+```
 
-1. Instala y activa UpdraftPlus. Ve a Ajustes > Copias de seguridad UpdraftPlus.
-2. Pulsa Hacer copia de seguridad ahora, marcando base de datos y archivos.
-3. En Ajustes: programa las copias de archivos y de la base de datos (p. ej. semanal y diaria), indica cuántas conservar y elige un almacenamiento remoto (Google Drive, Dropbox, Amazon S3, correo…).
-4. Las copias aparecen en Copias de seguridad existentes, desde donde se pueden descargar y restaurar eligiendo qué componentes (base de datos, plugins, temas, uploads, otros).
-
-### 12.4 Instantáneas de VirtualBox
-
-VirtualBox permite tomar una instantánea (*snapshot*) de la máquina virtual: guarda el estado completo del disco en ese momento (sistema, configuración y WordPress). Con la VM apagada, abre Máquina > Instantáneas > Tomar y dale un nombre descriptivo (*Antes de actualizar a 6.x*). Para volver a ese estado, selecciona la instantánea y pulsa Restaurar. Para tener una copia de la VM completa fuera de VirtualBox, usa Archivo > Exportar servicio virtualizado (`.ova`).
-
-Es ideal justo antes de una actualización importante, pero no sustituye a las copias de WordPress: es una copia "de todo o nada", ocupa más y se guarda en el mismo equipo que la VM: si se estropea el disco del host, se pierden ambas.
-
-| Método | Ventajas | Inconvenientes |
-| --- | --- | --- |
-| Terminal (WP-CLI, `tar`) | Control total, automatizable, sin plugins | Requiere acceso SSH y conocimientos |
-| Plugin (UpdraftPlus) | Sencillo, restauración guiada, almacenamiento remoto | Consume recursos del sitio; depende del plugin |
-| Instantánea de VirtualBox | Copia de todo el servidor en segundos y vuelta atrás inmediata | Todo o nada; ocupa mucho espacio; está en el mismo equipo |
-
-### 12.5 Restaurar
-
-Una copia solo es válida si sabes restaurarla. Pruébalo en un entorno de pruebas o tras hacer una instantánea:
+Para restaurarlas desde la terminal:
 
 ```bash
-# 1. Activar el modo mantenimiento
 wp maintenance-mode activate
-
-# 2. Restaurar los archivos
 sudo rm -rf /var/www/wordpress
 sudo tar -xzf /var/backups/wordpress/archivos_2026-11-06_0330.tar.gz -C /var/www
 sudo chown -R www-data:www-data /var/www/wordpress
-
-# 3. Restaurar la base de datos
 gunzip -c /var/backups/wordpress/bd_2026-11-06_0330.sql.gz | sudo -u www-data /usr/local/bin/wp --path=/var/www/wordpress db import -
-
-# 4. Desactivar el modo mantenimiento y comprobar
 wp maintenance-mode deactivate
-wp core verify-checksums
 ```
-
-`wp core verify-checksums` compara los archivos del núcleo con los oficiales: es útil para detectar archivos modificados.
 
 ## 13. Actualizaciones
 
@@ -2623,12 +2647,10 @@ Mantener WordPress actualizado es la medida de seguridad más importante: la may
 
 | Elemento | Cómo se actualiza por defecto |
 | --- | --- |
-| **Núcleo**: versiones menores (de mantenimiento y seguridad, p. ej. 6.8.1 → 6.8.2) | Automáticamente |
-| **Núcleo**: versiones mayores (nuevas funciones, p. ej. 6.8 → 6.9) | Manualmente (se puede automatizar) |
-| **Plugins y temas** | Manualmente; se puede activar la actualización automática de cada uno |
-| **Traducciones** | Automáticamente |
-
-Además, el servidor también se actualiza: el sistema operativo, Apache, PHP y MySQL (`sudo apt update && sudo apt upgrade`). Ubuntu instala por defecto las actualizaciones de seguridad con `unattended-upgrades`.
+| Núcleo de WordPress | Automáticamente en las instalaciones recientes, tanto las versiones menores (de mantenimiento y seguridad, como 7.1.4 → 7.1.5) como las mayores (con funciones nuevas, como 7.0 → 7.1). Se puede limitar a las menores. |
+| Plugins y temas | Manualmente; se puede activar la actualización automática de cada uno |
+| Traducciones | Automáticamente |
+| Servidor (Ubuntu, Apache, PHP, MySQL) | Ubuntu instala solo las actualizaciones de seguridad (`unattended-upgrades`); el resto, con `sudo apt update && sudo apt upgrade` |
 
 ### 13.1 Procedimiento seguro
 
@@ -2637,56 +2659,86 @@ Además, el servidor también se actualiza: el sistema operativo, Apache, PHP y 
 *Figura: pasos de una actualización segura.*
 
 1. **Revisa** las notas de la versión y la compatibilidad de los plugins y del tema con la nueva versión.
-2. **Haz una copia de seguridad** (y una instantánea de la VM).
-3. **Prueba** la actualización en un entorno de pruebas (*staging*), como el sitio del apartado 4.11, si el sitio es importante.
-4. **Actualiza** en orden: núcleo, plugins, temas y traducciones.
-5. **Verifica**: navega por el sitio, prueba los formularios, revisa *Herramientas > Salud del sitio* y el registro de errores de Apache.
+2. **Haz una copia de seguridad** (con UpdraftPlus) y, en nuestro laboratorio, una instantánea de la VM.
+3. **Actualiza** en orden: núcleo, plugins, temas y traducciones.
+4. **Verifica:** navega por el sitio, prueba los formularios y revisa Herramientas > Salud del sitio.
 
-### 13.2 Desde el panel
+En un sitio importante, antes de actualizar el sitio real se prueba la actualización en una copia del sitio (un entorno de pruebas o *staging*).
 
-Escritorio > Actualizaciones muestra todo lo pendiente. En Plugins y en Apariencia > Temas puedes Activar las actualizaciones automáticas de cada elemento: es recomendable en plugins de confianza y bien mantenidos, y para un sitio sin mantenimiento frecuente.
+### 13.2 Actualizar desde el panel
 
-### 13.3 Desde la terminal
+Cuando hay algo pendiente, aparece un número junto a Escritorio > Actualizaciones, en la barra superior y junto a Plugins.
+
+#### La pantalla de actualizaciones
+
+En Escritorio > Actualizaciones aparece todo lo pendiente, agrupado: WordPress, plugins, temas y traducciones.
+
+![Escritorio > Actualizaciones](assets/img/ud3/actualizaciones-01-escritorio.png)
+
+*Figura: la versión actual de WordPress, la configuración de sus actualizaciones automáticas y un plugin pendiente de actualizar.*
+
+- **WordPress:** muestra la versión actual y, si hay una nueva, el botón Actualizar a la versión…. También indica cómo se actualiza solo; con el enlace de debajo puedes cambiar entre actualizar automáticamente todas las versiones o solo las de mantenimiento y seguridad.
+- **Plugins y temas:** marca los que quieras y pulsa Actualizar plugins o Actualizar temas.
+- **Traducciones:** pulsa Actualizar traducciones.
+
+#### Actualizar un plugin desde la lista
+
+En Plugins > Plugins instalados, los plugins con una versión nueva muestran un aviso amarillo. Revisa los detalles de la versión (qué cambia) y pulsa actualízalo ahora.
+
+![Plugin con una actualización pendiente](assets/img/ud3/actualizaciones-02-plugin-pendiente.png)
+
+*Figura: el aviso de una nueva versión de Editor clásico.*
+
+En unos segundos el aviso cambia a «¡Actualizado!» y la versión nueva aparece debajo de la descripción.
+
+![Plugin actualizado](assets/img/ud3/actualizaciones-03-plugin-actualizado.png)
+
+*Figura: el plugin ya está en la versión 1.7.0.*
+
+#### Actualizaciones automáticas
+
+En la columna Actualizaciones automáticas de Plugins (y en los detalles de cada tema en Apariencia > Temas) puedes pulsar Activar las actualizaciones automáticas. Es recomendable en plugins de confianza y bien mantenidos, y en sitios que no se revisan a menudo. En sitios críticos se prefiere actualizar a mano, con el procedimiento seguro, para poder comprobar cada cambio.
+
+#### Si una actualización rompe el sitio
+
+- **Volver a la versión anterior de un plugin:** el plugin WP Rollback añade el enlace Rollback en la lista de plugins para instalar cualquier versión anterior. También puedes descargar la versión anterior desde la pestaña Avanzado de la página del plugin en wordpress.org y subirla en ZIP (Plugins > Añadir plugin > Subir plugin > Reemplazar actual con la subida).
+- **Si el panel no carga:** WordPress suele enviar un correo con un enlace al modo de recuperación, que permite entrar con los plugins problemáticos desactivados. En nuestra VM no hay correo, así que hay que desactivar el plugin desde la terminal (`wp plugin deactivate nombre`) o renombrando su carpeta en `wp-content/plugins`.
+- **Si se queda en mantenimiento:** si WordPress se queda en «Temporalmente no disponible por mantenimiento programado», una actualización se interrumpió. Borra el archivo `.maintenance` de la carpeta de WordPress y repite la actualización.
+- **Último recurso:** restaura la copia de seguridad o la instantánea que hiciste antes de actualizar.
+
+### 13.3 Desde la terminal y en `wp-config.php`
+
+Con WP-CLI:
 
 ```bash
 wp core check-update
 wp plugin list --update=available
-wp theme list --update=available
-
-wp core update
-wp core update-db
+wp core update && wp core update-db
 wp plugin update --all
 wp theme update --all
 wp language core update
-
-wp core version
+wp plugin install classic-editor --version=1.6.5 --force   # volver a una versión anterior
 ```
 
-Si una actualización de un plugin rompe el sitio, puedes volver a la versión anterior:
-
-```bash
-wp plugin install contact-form-7 --version=6.0.6 --force
-```
-
-Si el panel no carga por culpa de un plugin, desactívalo desde la terminal (`wp plugin deactivate nombre`) o renombrando su carpeta en `wp-content/plugins`.
-
-### 13.4 Configurar las actualizaciones automáticas en `wp-config.php`
+Algunas opciones de `wp-config.php` (se añaden antes de la línea `/* ¡Eso es todo, deja de editar! */`):
 
 ```php
-// Actualizar automáticamente también las versiones mayores del núcleo
-define( 'WP_AUTO_UPDATE_CORE', true );     // true | 'minor' (por defecto) | false
+// Actualizaciones automáticas del núcleo: true (todas) | 'minor' (solo menores) | false (ninguna)
+define( 'WP_AUTO_UPDATE_CORE', 'minor' );
 
 // Impedir editar archivos de plugins y temas desde el panel (seguridad)
 define( 'DISALLOW_FILE_EDIT', true );
 ```
 
-Añádelas antes de la línea `/* That's all, stop editing! */` (o su traducción, *¡Eso es todo, deja de editar!*).
+El sistema del servidor se actualiza con:
 
-> Si WordPress se queda en "Temporalmente no disponible por mantenimiento programado", es que una actualización se interrumpió. Borra el archivo `.maintenance` de la raíz del sitio y repite la actualización.
+```bash
+sudo apt update && sudo apt upgrade
+```
 
 ## 14. Informes de acceso y estadísticas
 
-Conocer quién visita el sitio, qué páginas se leen, de dónde llegan los visitantes y qué errores se producen permite mejorar el contenido, detectar problemas y descubrir ataques. Hay tres fuentes de información:
+Conocer quién visita el sitio, qué páginas se leen, de dónde llegan los visitantes y qué errores se producen permite mejorar el contenido, detectar problemas y descubrir ataques. Hay tres fuentes de información, además del informe técnico de Salud del sitio:
 
 ```mermaid
 flowchart TD
@@ -2698,9 +2750,60 @@ flowchart TD
     D --> D1["Inicios de sesión, cambios,<br/>plugins activados"]
 ```
 
-### 14.1 Registros de Apache
+### 14.1 Salud del sitio
 
-Cada petición queda registrada en `/var/log/apache2/wordpress_access.log` con el formato *combined*:
+Herramientas > Salud del sitio analiza la configuración del sitio y del servidor y da una valoración (Bueno, Necesita mejoras…).
+
+- **Estado:** lista los problemas críticos y las mejoras recomendadas, cada una con su categoría (Seguridad, Rendimiento, Privacidad). Pulsa en cada una para ver la explicación y cómo solucionarla. En la captura, WordPress recomienda borrar los plugins y temas inactivos, usar HTTPS y activar una caché.
+- **Información:** reúne todos los datos técnicos del sitio y del servidor (versiones de WordPress, PHP y MySQL, límites de PHP, rutas, plugins activos…). El botón Copiar la información del sitio al portapapeles sirve para pedir ayuda en un foro de soporte.
+
+![Salud del sitio](assets/img/ud3/informes-01-salud.png)
+
+*Figura: el estado de salud del sitio con cinco mejoras recomendadas.*
+
+### 14.2 Estadísticas de visitas con un plugin
+
+Un plugin de estadísticas cuenta las visitas que recibe el sitio y las muestra en el panel:
+
+| Plugin | Cómo funciona | Privacidad |
+| --- | --- | --- |
+| Koko Analytics, Independent Analytics | Guardan las estadísticas en tu propia base de datos, sin cookies | Muy respetuosos: los datos no salen de tu servidor |
+| WP Statistics | Estadísticas en tu base de datos, con opciones de anonimización de IP | Configurable |
+| Site Kit by Google | Conecta Google Analytics y Search Console | Envía datos a Google y usa cookies: requiere consentimiento. Necesita un sitio publicado en Internet, así que no funciona en nuestra VM |
+
+Ejercicio: estadísticas con Koko Analytics.
+
+1. **Instálalo.** Instala y activa Koko Analytics. No necesita configuración: empieza a contar las visitas en cuanto se activa.
+2. **Genera visitas.** Las visitas de los administradores no se cuentan por defecto. Abre el sitio en una ventana privada del navegador (o en otro navegador, o en el móvil con las herramientas de desarrollo) y navega por varias páginas.
+3. **Consulta las estadísticas.** Ve a Escritorio > Analíticas. Verás los visitantes, las páginas vistas, las visitas en tiempo real y un gráfico por días. Cambia el periodo con el selector de fechas.
+
+![Estadísticas de Koko Analytics](assets/img/ud3/informes-02-koko.png)
+
+*Figura: los visitantes y las páginas vistas del periodo seleccionado.*
+
+4. **Analiza el contenido.** Más abajo aparecen las páginas más vistas y los referentes, es decir, de qué sitios llegan los visitantes (buscadores, redes sociales, otras webs).
+
+![Páginas más vistas y referentes](assets/img/ud3/informes-03-koko-paginas.png)
+
+*Figura: las páginas más vistas y los sitios de los que llegaron las visitas.*
+
+> Protección de datos: según el RGPD y la normativa española, si las estadísticas usan cookies que no son técnicas (como Google Analytics), hay que pedir el consentimiento antes de instalarlas (con plugins como Complianz o CookieYes) e informar de ello en la política de cookies. Koko Analytics no usa cookies por defecto.
+
+### 14.3 Registro de actividad del panel
+
+Un registro de actividad guarda quién inició sesión, quién falló al iniciarla, quién publicó o borró contenido y qué plugins se activaron o actualizaron. Es muy útil cuando varias personas administran el sitio y para investigar un incidente.
+
+1. **Instálalo.** Instala y activa Simple History (o WP Activity Log). Aparece el menú Simple History.
+2. **Genera actividad.** Activa y desactiva un plugin, edita una entrada y cierra sesión. Intenta iniciar sesión con una contraseña incorrecta en una ventana privada.
+3. **Consulta el registro.** En Simple History > Registro de eventos aparece cada acción con quién la hizo, cuándo y desde dónde. Puedes buscar y filtrar por fechas, usuarios o tipo de evento.
+
+![Registro de eventos de Simple History](assets/img/ud3/informes-04-simple-history.png)
+
+*Figura: el registro de eventos, con la activación y desactivación de un plugin y un cambio en la salud del sitio.*
+
+### 14.4 Registros de Apache
+
+Los plugins solo ven lo que pasa dentro de WordPress. El servidor web, en cambio, registra todas las peticiones, incluidas las de los bots y los ataques. Cada petición queda en `/var/log/apache2/wordpress_access.log` con el formato *combined*:
 
 ```text
 88.12.34.56 - - [06/Nov/2026:10:15:32 +0100] "GET /cursos/ HTTP/1.1" 200 15432 "https://www.google.com/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ..."
@@ -2711,73 +2814,39 @@ Cada petición queda registrada en `/var/log/apache2/wordpress_access.log` con e
 | IP | `88.12.34.56` | Quién hace la petición |
 | Fecha | `[06/Nov/2026:10:15:32 +0100]` | Cuándo |
 | Petición | `"GET /cursos/ HTTP/1.1"` | Método, recurso y protocolo |
-| Estado | `200` | Código de respuesta HTTP |
+| Estado | `200` | Código de respuesta HTTP (200 correcto, 404 no encontrado, 500 error) |
 | Tamaño | `15432` | Bytes enviados |
 | Referente | `"https://www.google.com/"` | De dónde viene el visitante |
 | Agente | `"Mozilla/5.0 ..."` | Navegador o bot |
 
-Algunas consultas útiles:
+Para leerlos hace falta la terminal de la VM. Algunas consultas útiles:
 
 ```bash
 LOG=/var/log/apache2/wordpress_access.log
-
-# Ver las peticiones en tiempo real
-sudo tail -f $LOG
-
-# Las 10 IP con más peticiones
-sudo awk '{print $1}' $LOG | sort | uniq -c | sort -nr | head
-
-# Las 10 páginas más solicitadas
-sudo awk '{print $7}' $LOG | sort | uniq -c | sort -nr | head
-
-# Páginas que no existen (errores 404)
-sudo awk '$9 == 404 {print $7}' $LOG | sort | uniq -c | sort -nr | head
-
-# Intentos de acceso al formulario de inicio de sesión
-sudo grep -c "POST /wp-login.php" $LOG
+sudo tail -f $LOG                                                    # peticiones en tiempo real
+sudo awk '{print $1}' $LOG | sort | uniq -c | sort -nr | head        # las 10 IP con más peticiones
+sudo awk '{print $7}' $LOG | sort | uniq -c | sort -nr | head        # las 10 páginas más pedidas
+sudo awk '$9 == 404 {print $7}' $LOG | sort | uniq -c | sort -nr | head   # páginas que no existen
+sudo grep -c "POST /wp-login.php" $LOG                               # intentos de inicio de sesión
 ```
 
-> **Ojo con la red NAT.** En nuestro laboratorio todas las visitas que llegan desde Windows aparecen con la IP `10.0.2.2` (la puerta de enlace NAT de VirtualBox), y las peticiones que WordPress se hace a sí mismo, con `127.0.0.1`. En un servidor publicado en Internet verías la IP real de cada visitante.
+> Ojo con la red NAT: en nuestro laboratorio todas las visitas que llegan desde Windows aparecen con la IP `10.0.2.2` (la puerta de enlace NAT de VirtualBox), y las peticiones que WordPress se hace a sí mismo, con `127.0.0.1`. En un servidor publicado en Internet verías la IP real de cada visitante.
 
 Muchas peticiones `POST /wp-login.php` o `POST /xmlrpc.php` desde la misma IP suelen ser un ataque de fuerza bruta.
 
-### 14.2 Informes visuales con GoAccess
+#### Informe visual con GoAccess
 
-GoAccess analiza los registros de Apache y genera un informe con gráficos: visitantes únicos por día, páginas más vistas, referentes, sistemas operativos, navegadores, códigos de estado, etc.
+GoAccess analiza los registros de Apache y genera una página web con gráficos: visitantes únicos por día, páginas más vistas, errores 404, sistemas operativos, navegadores, códigos de estado, etc.
 
 ```bash
 sudo apt install -y goaccess
-
-# Informe interactivo en la terminal
-sudo goaccess /var/log/apache2/wordpress_access.log --log-format=COMBINED
-
-# Informe en HTML
 sudo goaccess /var/log/apache2/wordpress_access.log --log-format=COMBINED -o ~/informe-accesos.html
-sudo chown ubuntu:ubuntu ~/informe-accesos.html
+sudo chown $USER: ~/informe-accesos.html
 ```
 
-Descarga el informe a Windows con `scp -P 2222 usuario@localhost:~/informe-accesos.html .` y ábrelo en el navegador. No lo dejes en una carpeta pública de la web: contiene direcciones IP, que son datos personales.
+Descarga el informe a Windows con `scp -P 2222 usuario@localhost:~/informe-accesos.html .` y ábrelo con el navegador.
 
-### 14.3 Estadísticas desde WordPress
-
-| Plugin | Cómo funciona | Privacidad |
-| --- | --- | --- |
-| **Independent Analytics**, Koko Analytics | Guardan las estadísticas en tu propia base de datos, sin cookies | Muy respetuosos: los datos no salen de tu servidor |
-| **WP Statistics** | Estadísticas en tu base de datos, con opciones de anonimización de IP | Configurable |
-| **Site Kit by Google** | Conecta Google Analytics y Search Console y muestra sus datos en el escritorio | Envía datos a Google y usa cookies: requiere consentimiento. Necesita un sitio publicado en Internet, así que no funciona en nuestra VM local |
-| **Jetpack Stats** | Estadísticas alojadas en WordPress.com | Requiere cuenta de WordPress.com |
-
-Con cualquiera de ellos obtendrás informes de páginas más vistas, visitantes, referentes (de dónde llegan), dispositivos y países, filtrables por periodos.
-
-> **Protección de datos.** Según el RGPD y la normativa española, si las estadísticas usan cookies que no son técnicas (como Google Analytics), hay que pedir el consentimiento antes de instalarlas (plugins como Complianz o CookieYes) e informar de ello en la política de cookies.
-
-### 14.4 Registro de actividad del panel
-
-Los plugins Simple History o WP Activity Log guardan quién inició sesión, quién falló al iniciarla, quién publicó o borró contenido, qué plugins se activaron o actualizaron, etc. Son muy útiles cuando varias personas administran el sitio y para investigar un incidente.
-
-### 14.5 Salud del sitio
-
-Herramientas > Salud del sitio ofrece un informe del estado técnico: versión de PHP, módulos que faltan, HTTPS, actualizaciones pendientes, plugins inactivos, tareas programadas… La pestaña Información reúne todos los datos del servidor y se puede copiar al portapapeles para pedir soporte.
+No dejes el informe en una carpeta pública de la web: contiene direcciones IP, que son datos personales.
 
 ### **Práctica 4:** mantenimiento del sitio
 
@@ -2799,14 +2868,17 @@ Realiza las tareas de mantenimiento de tu sitio WordPress como lo haría la pers
    - Exporta la base de datos completa en SQL con phpMyAdmin.
    - Guarda en JSON, desde la API REST, el listado de las últimas entradas.
 3. **Copias de seguridad.**
-   - Crea y programa el script de copia del apartado 12.2 y descarga una copia a tu equipo.
-   - Configura UpdraftPlus con una copia programada y almacenamiento remoto.
-   - **Simula un desastre** (borra una página y desactiva el tema hijo) y restaura el sitio desde una de las copias. Documenta el tiempo empleado.
-4. **Actualizaciones.** Antes de actualizar, haz una copia. Actualiza con WP-CLI el núcleo, los plugins y los temas que lo necesiten (si todo está al día, instala la versión anterior de un plugin y actualízalo) y activa las actualizaciones automáticas de al menos un plugin. Actualiza también los paquetes del sistema.
-5. **Informes de acceso.**
-   - Obtén con la terminal las 10 páginas más visitadas, las IP con más peticiones y los errores 404.
-   - Genera un informe HTML con GoAccess.
-   - Instala un plugin de estadísticas y otro de registro de actividad, y muestra sus informes tras navegar por el sitio con varios usuarios.
+   - Configura UpdraftPlus con copias programadas (archivos semanales y base de datos diaria) y un almacenamiento remoto, y descarga una copia a tu equipo.
+   - Exporta la base de datos con phpMyAdmin y toma una instantánea de la VM en VirtualBox.
+   - Simula un desastre (borra una página y vacía la papelera, y desactiva un plugin) y restaura el sitio con UpdraftPlus. Documenta el tiempo empleado.
+   - Opcional: crea y programa el script de copia del apartado 12.4.
+4. **Actualizaciones.** Haz una copia antes de actualizar. Desde Escritorio > Actualizaciones, actualiza todo lo pendiente; si todo está al día, instala la versión anterior de un plugin (subiendo su ZIP desde wordpress.org) y actualízalo desde la lista de plugins. Activa las actualizaciones automáticas de al menos un plugin, decide y justifica cómo se actualizará el núcleo y actualiza también los paquetes del sistema (`sudo apt update && sudo apt upgrade`).
+5. **Informes y seguridad.**
+   - Revisa Herramientas > Salud del sitio y resuelve al menos dos de las mejoras recomendadas.
+   - Instala Koko Analytics, genera visitas desde una ventana privada y analiza las páginas más vistas y los referentes.
+   - Instala Simple History y muestra el registro de actividad tras trabajar en el panel con varios usuarios.
+   - Instala Limit Login Attempts Reloaded, provoca un bloqueo con intentos fallidos y desbloquéalo.
+   - Obtén con la terminal las 10 páginas más visitadas y los errores 404, y genera un informe HTML con GoAccess.
 
 **Entrega:** documento con capturas y comandos, los archivos de exportación (XML, CSV, SQL y JSON) y un apartado de conclusiones con la política de mantenimiento que propondrías para el sitio: frecuencia de copias, retención, ubicación, frecuencia de actualizaciones e informes que revisarías cada mes.
 
@@ -2824,15 +2896,57 @@ Resumen de las medidas vistas a lo largo de la unidad, más algunas adicionales:
 | Usuarios | Mínimo privilegio; sin usuario `admin`; contraseñas robustas; doble factor para administradores |
 | Acceso | Limitar los intentos de inicio de sesión; desactivar XML-RPC si no se usa; plugin de seguridad (Wordfence) |
 | Recuperación | Copias automáticas, fuera del servidor y probadas |
-| Supervisión | Revisar registros, Salud del sitio y registro de actividad |
+| Supervisión | Revisar Salud del sitio, el registro de actividad y los registros de Apache |
 
-Para desactivar XML-RPC (una vía antigua de acceso remoto muy usada en ataques de fuerza bruta) si no lo necesitas, puedes bloquearlo en Apache, dentro del `<VirtualHost>`:
+### 15.1 Lo que puedes hacer desde el panel
+
+Repasa tu sitio con esta lista. Todo se hace sin terminal:
+
+1. **Salud del sitio.** En Herramientas > Salud del sitio, resuelve las mejoras de la categoría Seguridad.
+2. **Plugins y temas.** Borra los plugins desactivados que no uses y los temas inactivos (deja el activo, su tema padre y uno por defecto de reserva). Activa las actualizaciones automáticas de los plugins de confianza.
+3. **Usuarios.** En Usuarios, revisa quién es administrador y degrada o borra las cuentas que no lo necesiten. Ningún usuario debe llamarse `admin`.
+4. **Doble factor.** Actívalo para los administradores con Wordfence o WP 2FA (apartado 8.3).
+5. **Intentos de inicio de sesión.** Limítalos con un plugin, como en el ejemplo siguiente.
+6. **Copias.** Comprueba que UpdraftPlus hace copias programadas y que las guarda fuera del servidor.
+7. **Registro de actividad.** Revisa de vez en cuando Simple History en busca de inicios de sesión fallidos o cambios que no reconozcas.
+
+### 15.2 Ejemplo: limitar los intentos de inicio de sesión
+
+Un ataque de fuerza bruta prueba miles de contraseñas en el formulario de acceso. Limitar los intentos lo frena: tras varios fallos seguidos, la IP queda bloqueada durante un tiempo.
+
+1. **Instala el plugin.** Instala y activa Limit Login Attempts Reloaded. Cierra el asistente de bienvenida (no hace falta crear una cuenta).
+2. **Revisa los ajustes.** En Limit Login Attempts > Ajustes, por defecto permite 4 intentos y bloquea la IP 20 minutos; tras varios bloqueos, la bloquea 24 horas.
+3. **Pruébalo.** En una ventana privada, intenta iniciar sesión con un usuario inexistente (por ejemplo, `admin`) y contraseñas incorrectas. Al cuarto intento aparece «Demasiados intentos fallidos».
+
+![Bloqueo por demasiados intentos fallidos](assets/img/ud3/seguridad-01-bloqueo.png)
+
+*Figura: el formulario de acceso bloqueado tras varios intentos fallidos.*
+
+4. **Consulta los intentos.** En Limit Login Attempts > Escritorio aparece el número de intentos fallidos de las últimas 24 horas.
+
+![Escritorio de Limit Login Attempts Reloaded](assets/img/ud3/seguridad-02-llar.png)
+
+*Figura: cuatro intentos de acceso fallidos registrados.*
+
+5. **Desbloquea la IP.** En la pestaña Registros aparecen los bloqueos activos. Pulsa Reiniciar bloqueos para desbloquear.
+
+![Registros de bloqueos](assets/img/ud3/seguridad-03-llar-registros.png)
+
+*Figura: un bloqueo activo y el botón Reiniciar bloqueos. En la lista segura se pueden añadir IP que nunca se bloquearán.*
+
+> En nuestro laboratorio todas las conexiones desde Windows llegan con la misma IP (`10.0.2.2`, la puerta de enlace de la red NAT). Por eso, al bloquear la IP del atacante, también te bloqueas a ti: entra en el panel desde una sesión ya iniciada para pulsar Reiniciar bloqueos, o espera los 20 minutos. En un servidor real cada visitante tiene su propia IP.
+
+### 15.3 Medidas que requieren la terminal
+
+Algunas medidas se configuran en el servidor. Por ejemplo, para desactivar XML-RPC (una vía antigua de acceso remoto muy usada en ataques de fuerza bruta) si no lo necesitas, puedes bloquearlo en Apache, dentro del `<VirtualHost>`:
 
 ```apache
 <Files xmlrpc.php>
     Require all denied
 </Files>
 ```
+
+Desde el panel se consigue algo parecido con plugins como *Disable XML-RPC-API*, o con la opción correspondiente de Wordfence.
 
 ## 16. Proyecto práctico final
 
