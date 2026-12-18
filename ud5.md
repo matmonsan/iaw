@@ -23,11 +23,11 @@ description: "<strong>Profesor:</strong> Matías Montávez Sánchez <br> <strong
 - [12. Mecanismos de introducción de información: formularios](#12-mecanismos-de-introducción-de-información-formularios)
   - [Práctica 4: formularios y subida de ficheros](#práctica-4-formularios-y-subida-de-ficheros)
 - [13. Acceso a bases de datos](#13-acceso-a-bases-de-datos)
-  - [Práctica 5: CRUD de productos](#práctica-5-crud-de-productos)
+  - [Práctica 5: gestión de productos](#práctica-5-gestión-de-productos)
 - [14. Sesiones](#14-sesiones)
 - [15. Autenticación de usuarios](#15-autenticación-de-usuarios)
 - [16. Control de accesos](#16-control-de-accesos)
-  - [Práctica 6: registro, login y panel de administración](#práctica-6-registro-login-y-panel-de-administración)
+  - [Práctica 6: usuarios y panel de administración](#práctica-6-usuarios-y-panel-de-administración)
 - [17. Resumen de seguridad](#17-resumen-de-seguridad)
 - [18. Proyecto final: tienda de componentes informáticos](#18-proyecto-final-tienda-de-componentes-informáticos)
 - [19. Fuentes y documentación](#19-fuentes-y-documentación)
@@ -62,15 +62,15 @@ Todo el trabajo se hará sobre la misma máquina virtual con Ubuntu Server 24.04
 
 - Clasificar los lenguajes de guiones de servidor y situar PHP entre ellos.
 - Preparar un entorno de desarrollo PHP sobre Apache y configurar las herramientas de edición de código.
-- Integrar código PHP en documentos HTML y separar la lógica de la presentación.
+- Integrar código PHP en documentos HTML.
 - Utilizar correctamente la sintaxis y los elementos del lenguaje: variables, tipos, constantes, operadores y comentarios.
 - Emplear estructuras de control, arrays y funciones, tanto integradas como definidas por el usuario.
-- Detectar, registrar y gestionar errores y excepciones, distinguiendo la configuración de desarrollo de la de producción.
+- Detectar y gestionar errores, distinguiendo la configuración de desarrollo de la de producción.
 - Recoger y validar información introducida por el usuario mediante formularios, incluida la subida de ficheros.
-- Acceder a una base de datos MySQL de forma segura con sentencias preparadas.
+- Consultar y modificar una base de datos MySQL con sentencias preparadas.
 - Mantener el estado entre peticiones mediante cookies y sesiones.
 - Implementar la autenticación de usuarios con contraseñas cifradas y el control de accesos basado en roles.
-- Aplicar buenas prácticas de seguridad frente a XSS, inyección SQL, CSRF y robo de sesión.
+- Aplicar las medidas básicas de seguridad frente a XSS e inyección SQL.
 
 ## 3. Lenguajes de guiones de servidor
 
@@ -411,9 +411,11 @@ La comunidad PHP sigue el estándar de estilo PER (sucesor de PSR-12): sangría 
 
 ## 6. Integración con los lenguajes de marcas
 
+> [Recordatorio HTML](html.md): si necesitas repasar las etiquetas básicas, las tablas o los formularios, consulta este resumen antes de seguir.
+
 ### 6.1 Etiquetas de apertura y cierre
 
-El código PHP se escribe entre las etiquetas `<?php` y `?>`. Todo lo que está fuera de ellas se envía al navegador tal cual, sin procesar. Por eso un archivo `.php` puede ser un documento HTML con pequeñas islas de código:
+El código PHP se escribe entre las etiquetas `<?php` y `?>`. Todo lo que está fuera de ellas se envía al navegador tal cual. Por eso un archivo `.php` puede ser un documento HTML con pequeños trozos de código:
 
 ```php
 <!DOCTYPE html>
@@ -424,108 +426,63 @@ El código PHP se escribe entre las etiquetas `<?php` y `?>`. Todo lo que está 
 </head>
 <body>
     <h1>Hola desde HTML</h1>
-    <p>Hoy es <?php echo date('d/m/Y'); ?> y son las <?php echo date('H:i'); ?>.</p>
+    <p>Hoy es <?php echo date('d/m/Y'); ?></p>
 </body>
 </html>
 ```
 
-Si abres el código fuente de la página en el navegador (`Ctrl+U`) verás la fecha ya escrita, sin rastro de PHP: el servidor ha sustituido cada bloque por su salida.
+Si abres el código fuente de la página en el navegador (`Ctrl+U`) verás la fecha ya escrita, sin rastro de PHP: el servidor ha sustituido el bloque PHP por su resultado.
 
-Cuando un archivo contiene solo código PHP, se omite la etiqueta de cierre `?>`. Así se evita que un salto de línea accidental al final del archivo se envíe al navegador, lo que podría romper el envío de cabeceras o cookies.
+Cuando un archivo contiene solo código PHP, se puede omitir la etiqueta de cierre `?>`:
 
 ```php
 <?php
 echo "¡Hola mundo!";
 ```
 
-### 6.2 La etiqueta de impresión corta `<?=`
+### 6.2 La etiqueta corta `<?=`
 
-`<?= $variable ?>` equivale a `<?php echo $variable; ?>`. Es más corta y limpia cuando solo hay que mostrar un valor:
-
-```php
-<p>Bienvenido, <?= $nombre ?>.</p>
-```
-
-### 6.3 Sintaxis alternativa de las estructuras de control
-
-Cuando se mezclan estructuras de control con HTML, las llaves `{ }` se pierden entre las etiquetas. PHP ofrece una sintaxis alternativa: se abre con dos puntos `:` y se cierra con `endif;`, `endforeach;`, `endfor;`, `endwhile;` o `endswitch;`.
+`<?= $variable ?>` es una forma abreviada de escribir `<?php echo $variable; ?>`. Es cómoda para mostrar un valor dentro del HTML:
 
 ```php
-<?php if ($usuario_logueado): ?>
-    <p>¡Bienvenido!</p>
-<?php else: ?>
-    <a href="login.php">Iniciar sesión</a>
-<?php endif; ?>
-
-<ul>
-    <?php for ($i = 1; $i <= 5; $i++): ?>
-        <li>Elemento <?= $i ?></li>
-    <?php endfor; ?>
-</ul>
+<p>Bienvenido, <?= $nombre ?></p>
 ```
 
-### 6.4 Escapar los datos al mostrarlos: XSS
+### 6.3 Mostrar datos del usuario de forma segura
 
-Cualquier dato que venga de fuera (un formulario, la URL, la base de datos, una API) y se muestre en la página debe escaparse. Si no, un usuario podría introducir como nombre `<script>…</script>` y ese código se ejecutaría en el navegador de quien vea la página. Este ataque se llama XSS (*Cross-Site Scripting*).
+Si mostramos en la página un dato que ha escrito el usuario, debemos pasarlo antes por la función `htmlspecialchars()`. Si no, alguien podría escribir como nombre `<script>alert('hola')</script>` y ese código se ejecutaría en el navegador. Este ataque se llama XSS (*Cross-Site Scripting*).
 
-La función `htmlspecialchars()` convierte los caracteres especiales de HTML (`<`, `>`, `&`, `"` y `'`) en entidades (`&lt;`, `&gt;`…), de modo que el navegador los muestra como texto en lugar de interpretarlos:
+`htmlspecialchars()` convierte los caracteres especiales de HTML (como `<` y `>`) en texto normal, de modo que el navegador los muestra en lugar de ejecutarlos:
 
 ```php
 <p>Nombre: <?= htmlspecialchars($nombre) ?></p>
 ```
 
-Como lo usaremos constantemente, definiremos una función corta en un archivo común (lo veremos en el apartado 10):
+### 6.4 Reutilizar partes de la página: `include` y `require`
 
-```php
-function e(?string $texto): string
-{
-    return htmlspecialchars($texto ?? '', ENT_QUOTES, 'UTF-8');
-}
-```
+Todas las páginas de un sitio suelen compartir la cabecera, el menú y el pie. En lugar de copiarlos en cada archivo, se escriben una vez y se incluyen:
 
-```php
-<p>Nombre: <?= e($nombre) ?></p>
-```
-
-La regla es sencilla: se escapa al mostrar, no al guardar. En la base de datos se guarda el texto original; `e()` se aplica en el momento de escribirlo en el HTML.
-
-### 6.5 Reutilizar partes de la página: `include` y `require`
-
-Todas las páginas de un sitio comparten la cabecera, el menú y el pie. En lugar de copiarlos en cada archivo, se escriben una vez y se incluyen:
-
-```text
-/var/www/php/
-├── includes/
-│   ├── cabecera.php
-│   └── pie.php
-├── index.php
-└── contacto.php
-```
-
-`includes/cabecera.php`:
+`cabecera.php`:
 
 ```php
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= $titulo ?? 'Mi sitio' ?></title>
+    <title>Mi sitio</title>
 </head>
 <body>
 <nav>
     <a href="index.php">Inicio</a> |
     <a href="contacto.php">Contacto</a>
 </nav>
-<main>
 ```
 
-`includes/pie.php`:
+`pie.php`:
 
 ```php
-</main>
 <footer>
-    <p>&copy; <?= date('Y') ?> Mi sitio</p>
+    <p>Mi sitio - <?= date('Y') ?></p>
 </footer>
 </body>
 </html>
@@ -534,29 +491,26 @@ Todas las páginas de un sitio comparten la cabecera, el menú y el pie. En luga
 `index.php`:
 
 ```php
-<?php
-$titulo = 'Inicio';
-require __DIR__ . '/includes/cabecera.php';
-?>
+<?php include 'cabecera.php'; ?>
+
 <h1>Página de inicio</h1>
 <p>Contenido propio de esta página.</p>
-<?php require __DIR__ . '/includes/pie.php'; ?>
+
+<?php include 'pie.php'; ?>
 ```
 
-| Sentencia | Si el archivo no existe | Si ya se incluyó antes |
-| --- | --- | --- |
-| `include` | Aviso (*warning*) y continúa | Lo vuelve a incluir |
-| `require` | Error fatal y se detiene | Lo vuelve a incluir |
-| `include_once` | Aviso y continúa | No lo incluye otra vez |
-| `require_once` | Error fatal y se detiene | No lo incluye otra vez |
+La diferencia entre las dos sentencias está en qué ocurre si el archivo no existe:
 
-Usaremos `require` para las partes imprescindibles de la página y `require_once` para archivos de funciones o de configuración, que no deben cargarse dos veces. La constante `__DIR__` contiene la carpeta del archivo actual, así la ruta funciona sea cual sea la página que incluye.
+- **`include`:** muestra un aviso y la página continúa.
+- **`require`:** muestra un error y la página se detiene. Se usa para archivos imprescindibles, como el de conexión a la base de datos.
+
+También existen `include_once` y `require_once`, que no vuelven a incluir un archivo si ya se incluyó antes.
 
 ## 7. Sintaxis y elementos del lenguaje
 
 ### 7.1 Instrucciones y comentarios
 
-Cada instrucción termina en punto y coma (`;`). La etiqueta de cierre `?>` implica un punto y coma, así que la última instrucción de un bloque puede omitirlo, aunque es mejor ponerlo siempre.
+Cada instrucción termina en punto y coma (`;`). Si se olvida, PHP muestra un error de sintaxis.
 
 ```php
 <?php
@@ -564,400 +518,281 @@ echo "¡Hola ";
 echo "mundo!";
 ```
 
-Los comentarios no se ejecutan y sirven para explicar el código a quien lo lea (incluido tu yo del futuro):
+Los comentarios sirven para explicar el código y PHP no los ejecuta:
 
 ```php
 <?php
 // Comentario de una línea
-# También comentario de una línea (estilo de la shell)
+# También es un comentario de una línea
 
 /* Comentario de
    varias líneas */
-
-/**
- * Comentario de documentación (DocBlock): describe una función.
- * Los editores lo muestran al pasar el ratón por encima.
- *
- * @param float $base   Precio sin IVA
- * @param float $tipo   Tipo de IVA, por ejemplo 0.21
- * @return float        Precio con IVA
- */
-function precio_con_iva(float $base, float $tipo = 0.21): float
-{
-    return $base * (1 + $tipo);
-}
 ```
 
-Un buen comentario explica por qué se hace algo, no qué hace cada línea, que ya se lee en el código. Los comentarios de PHP no llegan al navegador; los de HTML (`<!-- … -->`), sí: no pongas en ellos nada que no deba ver el usuario.
+Los comentarios de PHP no llegan al navegador; los de HTML (`<!-- … -->`), sí.
 
 ### 7.2 Variables
 
-Las variables empiezan por `$` seguido de un nombre que comienza por letra o guion bajo. Los nombres distinguen mayúsculas de minúsculas (`$edad` y `$Edad` son variables distintas). No se declaran: se crean al asignarles un valor, y su tipo depende del valor que contienen en cada momento.
-
-```php
-<?php
-$nombre = "Pepe";
-$edad = 30;
-$edad = "treinta";   // válido: ahora es una cadena
-```
-
-### 7.3 Tipos de datos
-
-| Tipo | Ejemplo | Descripción |
-| --- | --- | --- |
-| `int` | `42`, `-7`, `0x1A` | Números enteros |
-| `float` | `3.14`, `1.5e3` | Números decimales (coma flotante) |
-| `string` | `"Hola"`, `'Hola'` | Cadenas de texto |
-| `bool` | `true`, `false` | Valores lógicos |
-| `array` | `[1, 2, 3]`, `['a' => 1]` | Colecciones de valores (apartado 9) |
-| `object` | `new DateTime()` | Instancias de una clase |
-| `null` | `null` | Ausencia de valor |
-
-Funciones útiles para trabajar con tipos:
-
-```php
-<?php
-$precio = "19.99";
-var_dump($precio);                 // string(5) "19.99"
-var_dump((float) $precio);         // float(19.99)  conversión explícita (cast)
-var_dump(is_numeric($precio));     // bool(true)
-var_dump(intval("42 manzanas"));   // int(42)
-echo gettype($precio);             // string
-```
-
-PHP convierte tipos automáticamente cuando hace falta (`"5" + 3` vale `8`). Es cómodo, pero puede dar sorpresas; por eso conviene comparar con `===` (apartado 7.6) y declarar tipos en las funciones (apartado 10).
-
-> Los números decimales tienen errores de redondeo: `0.1 + 0.2` no es exactamente `0.3`. Para mostrar precios usa `number_format($precio, 2, ',', '.')` y, si guardas dinero en la base de datos, usa el tipo `DECIMAL(10,2)`.
-
-### 7.4 Cadenas: comillas simples y dobles
-
-```php
-<?php
-$producto = "teclado";
-$precio = 25;
-
-echo 'El $producto cuesta $precio €';      // El $producto cuesta $precio €
-echo "El $producto cuesta $precio €";      // El teclado cuesta 25 €
-echo "El {$producto}s cuestan más";        // llaves para delimitar la variable
-echo 'Texto ' . $producto . ' concatenado'; // el punto concatena
-echo "Línea 1\nLínea 2\t(tabulador)";      // secuencias de escape solo en dobles
-```
-
-- **Comillas simples:** el texto se toma literalmente. Solo se interpretan `\'` y `\\`.
-- **Comillas dobles:** se sustituyen las variables por su valor y se interpretan secuencias de escape como `\n` (salto de línea), `\t` (tabulador), `\"` o `\$`.
-
-Para textos largos existe la sintaxis heredoc, que se comporta como las comillas dobles:
-
-```php
-<?php
-$html = <<<HTML
-    <div class="producto">
-        <h2>$producto</h2>
-        <p>Precio: $precio €</p>
-    </div>
-    HTML;
-```
-
-### 7.5 Constantes
-
-Una constante guarda un valor que no puede cambiar durante la ejecución. No llevan `$` y, por convención, se escriben en mayúsculas.
-
-```php
-<?php
-define('IVA', 0.21);        // con la función define()
-const NOMBRE_TIENDA = 'PC Componentes Ejemplo';   // con la palabra clave const
-
-echo 100 * (1 + IVA);       // 121
-```
-
-PHP incluye muchas constantes predefinidas, como `PHP_VERSION`, `PHP_EOL` (salto de línea del sistema), `PHP_INT_MAX` y las constantes mágicas, que cambian según dónde se usan: `__FILE__` (ruta del archivo actual), `__DIR__` (su carpeta), `__LINE__` (línea actual) y `__FUNCTION__` (función actual).
-
-### 7.6 Operadores
-
-| Tipo | Operadores | Ejemplo |
-| --- | --- | --- |
-| Aritméticos | `+ - * / % **` | `7 % 3` vale `1`; `2 ** 3` vale `8` |
-| Asignación | `= += -= *= /= .= ??=` | `$total += $precio;` |
-| Incremento y decremento | `++ --` | `$i++;` |
-| Concatenación | `.` | `"Hola " . $nombre` |
-| Comparación | `== != === !== < > <= >= <=>` | `$a === $b` |
-| Lógicos | `&&` (y), `or` (o), `!` (no), `xor` | `$edad >= 18 && $acepta` |
-| Ternario | `? :` | `$edad >= 18 ? 'adulto' : 'menor'` |
-| Fusión de null | `??` | `$_GET['pagina'] ?? 1` |
-
-El operador lógico «o» se escribe habitualmente con dos barras verticales (`$a || $b`); `and` y `or` funcionan igual que `&&` y `||`, pero tienen menos prioridad que la asignación, lo que puede dar resultados inesperados, así que es mejor usar `&&` y `||`.
-
-Tres de ellos merecen atención especial:
-
-- **`==` frente a `===`:** `==` compara valores después de convertir tipos (`"1" == 1` es `true`); `===` compara valor y tipo (`"1" === 1` es `false`). Usa `===` por defecto y evitarás errores sutiles.
-- **El operador nave espacial `<=>`:** devuelve `-1`, `0` o `1` según el primer operando sea menor, igual o mayor que el segundo. Se usa para ordenar.
-- **El operador de fusión de null `??`:** devuelve el operando de la izquierda si existe y no es `null`, y el de la derecha en caso contrario. Es perfecto para leer datos de formularios que pueden no llegar: `$nombre = $_POST['nombre'] ?? '';`.
-
-### 7.7 Mostrar información: `echo`, `print`, `var_dump` y `print_r`
+Las variables empiezan por `$` seguido del nombre. No hace falta declararlas: se crean al darles un valor. Los nombres distinguen mayúsculas de minúsculas (`$edad` y `$Edad` son variables distintas).
 
 ```php
 <?php
 $nombre = "Pepe";
 $edad = 30;
 $nota = 7.5;
-$lista = ["Pepe", "María", "Juan"];
-
-echo "Nombre: $nombre<br>";   // echo es una construcción del lenguaje, no una función
-print "Edad: $edad<br>";       // como echo, pero solo admite un argumento
-
-var_dump($nota);    // float(7.5)   muestra tipo y valor: ideal para depurar
-print_r($lista);    // Array ( [0] => Pepe [1] => María [2] => Juan )
+$aprobado = true;
 ```
 
-`var_dump` y `print_r` son herramientas de depuración, no de presentación. Para ver su salida bien formateada en el navegador, envuélvela en `<pre>`:
+### 7.3 Tipos de datos
 
-```php
-echo '<pre>';
-print_r($lista);
-echo '</pre>';
-```
+| Tipo | Ejemplo | Descripción |
+| --- | --- | --- |
+| Entero (`int`) | `42` | Números sin decimales |
+| Decimal (`float`) | `3.14` | Números con decimales (se usa el punto) |
+| Cadena (`string`) | `"Hola"` | Texto, entre comillas |
+| Booleano (`bool`) | `true`, `false` | Verdadero o falso |
+| Array | `[1, 2, 3]` | Lista de valores (apartado 9) |
+| Nulo (`null`) | `null` | Sin valor |
 
-### 7.8 Ámbito de las variables
+PHP decide el tipo según el valor que se asigna, y una misma variable puede cambiar de tipo.
 
-Una variable definida fuera de cualquier función es global, pero no es visible dentro de las funciones. Cada función tiene su propio ámbito local:
+### 7.4 Cadenas de texto
 
 ```php
 <?php
-$iva = 0.21;
+$producto = "teclado";
+$precio = 25;
 
-function precio_final($base)
-{
-    // Aquí $iva no existe: daría un aviso "Undefined variable"
-    return $base * (1 + $iva);
-}
+echo "El $producto cuesta $precio euros";          // El teclado cuesta 25 euros
+echo 'El $producto cuesta $precio euros';          // El $producto cuesta $precio euros
+echo "El " . $producto . " cuesta " . $precio;     // el punto une cadenas
 ```
 
-La solución correcta es pasar el dato como parámetro (`function precio_final($base, $iva)`) o usar una constante. Existe la palabra clave `global` para acceder a variables globales desde una función, pero hace el código difícil de seguir y conviene evitarla.
+- **Comillas dobles:** sustituyen las variables por su valor.
+- **Comillas simples:** muestran el texto tal cual.
+- **El punto (`.`):** une (concatena) cadenas.
 
-### 7.9 Variables superglobales
+### 7.5 Constantes
 
-Son arrays predefinidos que están disponibles en cualquier parte del script, también dentro de las funciones. PHP los rellena en cada petición:
+Una constante guarda un valor que no cambia durante la ejecución. Se crea con `define()`, no lleva `$` y, por costumbre, se escribe en mayúsculas:
+
+```php
+<?php
+define("IVA", 0.21);
+define("NOMBRE_TIENDA", "Componentes PC");
+
+echo 100 * (1 + IVA);    // 121
+```
+
+### 7.6 Operadores
+
+| Tipo | Operadores | Ejemplo |
+| --- | --- | --- |
+| Aritméticos | `+ - * / %` | `7 % 3` vale `1` (resto de la división) |
+| Asignación | `= += -= .=` | `$total += $precio;` |
+| Incremento y decremento | `++ --` | `$i++;` |
+| Concatenación | `.` | `"Hola " . $nombre` |
+| Comparación | `== != < > <= >=` | `$edad >= 18` |
+| Lógicos | `&&` (y), `!` (no) | `$edad >= 18 && $socio` |
+
+El operador lógico «o» se escribe con dos barras verticales: `$a || $b`.
+
+Fíjate en la diferencia entre `=` y `==`: un igual asigna un valor (`$a = 5`) y dos iguales comparan (`$a == 5`). PHP también tiene `===`, que además de comparar el valor comprueba que el tipo sea el mismo (`"5" == 5` es verdadero, pero `"5" === 5` es falso).
+
+### 7.7 Mostrar información: `echo`, `var_dump` y `print_r`
+
+- **`echo`:** muestra texto y el valor de las variables. Es lo que usaremos para generar la página.
+- **`var_dump`:** muestra el tipo y el valor de una variable. Es muy útil para buscar errores.
+- **`print_r`:** muestra el contenido de un array de forma legible.
+
+```php
+<?php
+$nombre = "Pepe";
+$lista = ["Pepe", "María", "Juan"];
+
+echo "Nombre: $nombre";   // Nombre: Pepe
+var_dump($nombre);        // string(4) "Pepe"
+
+echo "<pre>";             // <pre> respeta los saltos de línea
+print_r($lista);
+echo "</pre>";
+// Array
+// (
+//     [0] => Pepe
+//     [1] => María
+//     [2] => Juan
+// )
+```
+
+### 7.8 Variables superglobales
+
+PHP crea automáticamente unas variables especiales, llamadas superglobales, con información de la petición. Son arrays y se pueden usar en cualquier parte del código:
 
 | Superglobal | Contenido |
 | --- | --- |
-| `$_GET` | Parámetros de la URL (`pagina.php?id=5`) |
+| `$_GET` | Datos que llegan en la URL (`pagina.php?id=5`) |
 | `$_POST` | Datos enviados por un formulario con `method="post"` |
-| `$_REQUEST` | Mezcla de `$_GET`, `$_POST` y `$_COOKIE` (mejor no usarla) |
 | `$_FILES` | Ficheros subidos con un formulario |
 | `$_COOKIE` | Cookies que envía el navegador |
 | `$_SESSION` | Datos de la sesión del usuario (apartado 14) |
 | `$_SERVER` | Información del servidor y de la petición |
-| `$_ENV` | Variables de entorno |
-| `$GLOBALS` | Todas las variables globales |
 
-Algunos valores útiles de `$_SERVER`:
+Algunos valores de `$_SERVER`:
 
-| Clave | Ejemplo | Significado |
-| --- | --- | --- |
-| `SERVER_ADDR` | `10.0.2.15` | IP del servidor |
-| `SERVER_NAME` | `localhost` | Nombre del host |
-| `SERVER_SOFTWARE` | `Apache/2.4.58 (Ubuntu)` | Software del servidor |
-| `REMOTE_ADDR` | `10.0.2.2` | IP del cliente |
-| `HTTP_USER_AGENT` | `Mozilla/5.0 (Windows NT 10.0…)` | Navegador del cliente |
-| `REQUEST_METHOD` | `GET` o `POST` | Método de la petición |
-| `REQUEST_URI` | `/productos.php?id=5` | Ruta pedida |
-| `SCRIPT_NAME` | `/productos.php` | Script en ejecución |
-
-> Fíjate en que `REMOTE_ADDR` es `10.0.2.2` y no la IP de tu equipo Windows: la petición llega a la VM a través de la red NAT de VirtualBox (apartado 4.1 de la UD3).
+| Clave | Significado |
+| --- | --- |
+| `$_SERVER['SERVER_ADDR']` | IP del servidor |
+| `$_SERVER['SERVER_NAME']` | Nombre del servidor |
+| `$_SERVER['SERVER_SOFTWARE']` | Software del servidor (Apache…) |
+| `$_SERVER['REMOTE_ADDR']` | IP del cliente |
+| `$_SERVER['HTTP_USER_AGENT']` | Navegador del cliente |
+| `$_SERVER['REQUEST_METHOD']` | Método de la petición: `GET` o `POST` |
 
 ### Práctica 1: primeros scripts
 
-Crea una carpeta `/var/www/php/practica1` y guarda cada ejercicio en un archivo (`ejercicio1.php`, `ejercicio2.php`…). Cada página debe ser un documento HTML válido con su título.
+Crea una carpeta `/var/www/php/practica1` y guarda cada ejercicio en un archivo (`ejercicio1.php`, `ejercicio2.php`…).
 
 1. Escribe un script que muestre la información de configuración de PHP del servidor con la función [phpinfo](https://www.php.net/manual/es/function.phpinfo.php).
-2. Revisa la documentación de la superglobal [$_SERVER](https://www.php.net/manual/es/reserved.variables.server.php) y escribe un script que muestre, en una tabla HTML:
+2. Revisa la documentación de [$_SERVER](https://www.php.net/manual/es/reserved.variables.server.php) y escribe un script que muestre:
    - La dirección IP del servidor donde se ejecuta el script.
    - El nombre del host del servidor.
-   - El software que usa el servidor para servir el script.
-   - El agente de usuario (*User Agent*) del navegador que lo solicita.
-   - La dirección IP del cliente que lo solicita.
-3. Revisa la documentación de las [variables superglobales](https://www.php.net/manual/es/language.variables.superglobals.php) y, con ayuda de [print_r](https://www.php.net/manual/es/function.print-r.php) dentro de `<pre>`, muestra el contenido de cada una. Visita la página añadiendo parámetros a la URL (`ejercicio3.php?nombre=Ana&curso=2`) y comprueba en qué superglobal aparecen.
-4. Declara variables de todos los tipos escalares (`int`, `float`, `string`, `bool`) y una constante con `const`. Muestra cada una con `var_dump` y escribe una frase que las combine usando comillas dobles y otra usando concatenación.
-5. Escribe un script que compare con `==` y con `===` los pares `0` y `"0"`, `"1"` y `"01"`, `null` y `false`, `"abc"` y `0`, y muestre los resultados en una tabla. Explica en un comentario por qué conviene usar `===`.
+   - El software que usa el servidor.
+   - El agente de usuario (*User Agent*) del navegador.
+   - La dirección IP del cliente.
+3. Revisa la documentación de las [variables superglobales](https://www.php.net/manual/es/language.variables.superglobals.php) y muestra el contenido de cada una con [print_r](https://www.php.net/manual/es/function.print-r.php). Prueba a añadir parámetros a la URL (`ejercicio3.php?nombre=Ana&curso=2`) y observa en qué superglobal aparecen.
+4. Crea variables con tu nombre, tu edad, tu nota media y si eres mayor de edad, y una constante con el nombre del instituto. Muéstralas en una frase usando comillas dobles y en otra usando concatenación. Muestra también cada variable con `var_dump`.
 
-Entrega un PDF con una captura de cada ejercicio en el navegador junto a su código fuente como texto.
+Entrega un PDF con una captura de cada ejercicio en el navegador junto a su código.
 
 ## 8. Estructuras de control
 
-### 8.1 Condicionales: `if`, `elseif` y `else`
+### 8.1 `if`, `elseif` y `else`
+
+Ejecutan un bloque de código u otro según se cumpla una condición:
 
 ```php
 <?php
-$a = 10;
-$b = 5;
+$nota = 7;
 
-if ($a > $b) {
-    echo "a es mayor que b";
-} elseif ($a == $b) {
-    echo "a es igual que b";
+if ($nota >= 9) {
+    echo "Sobresaliente";
+} elseif ($nota >= 7) {
+    echo "Notable";
+} elseif ($nota >= 5) {
+    echo "Aprobado";
 } else {
-    echo "a es menor que b";
+    echo "Suspenso";
 }
 ```
-
-Se puede escribir `elseif` o `else if`; en la sintaxis alternativa (apartado 6.3) solo vale `elseif`.
 
 ### 8.2 `switch`
 
-Compara una variable con varios valores. Cada caso termina con `break`; si se olvida, la ejecución continúa en el siguiente caso.
+Compara una variable con varios valores. Cada caso termina con `break`; `default` se ejecuta si no coincide ninguno.
 
 ```php
 <?php
-$numero = 2;
+$dia = 2;
 
-switch ($numero) {
+switch ($dia) {
     case 1:
-        echo "La variable es igual a 1";
+        echo "Lunes";
         break;
     case 2:
-        echo "La variable es igual a 2";
+        echo "Martes";
         break;
     default:
-        echo "La variable es distinta de 1 y 2";
+        echo "Otro día";
 }
 ```
 
-### 8.3 `match` (PHP 8)
+### 8.3 Bucles: `for`, `while` y `do-while`
 
-`match` es una versión moderna de `switch` que devuelve un valor, compara con `===` y no necesita `break`. Si ningún caso coincide y no hay `default`, lanza un error, lo que evita fallos silenciosos.
-
-```php
-<?php
-$dia = rand(1, 7);
-
-$nombre = match ($dia) {
-    1 => 'lunes',
-    2 => 'martes',
-    3 => 'miércoles',
-    4 => 'jueves',
-    5 => 'viernes',
-    6, 7 => 'fin de semana',
-};
-
-echo "Hoy es $nombre";
-```
-
-También admite condiciones con `match (true)`:
-
-```php
-$calificacion = match (true) {
-    $nota < 5 => 'Insuficiente',
-    $nota < 6 => 'Suficiente',
-    $nota < 7 => 'Bien',
-    $nota < 9 => 'Notable',
-    default   => 'Sobresaliente',
-};
-```
-
-### 8.4 Bucles: `while`, `do-while` y `for`
+Un bucle repite un bloque de código varias veces.
 
 ```php
 <?php
-// while: comprueba la condición ANTES de cada vuelta (puede no ejecutarse nunca)
+// for: cuando sabemos cuántas veces se repite
+for ($i = 1; $i <= 10; $i++) {
+    echo $i . "<br>";
+}
+
+// while: se repite mientras se cumpla la condición
 $i = 1;
 while ($i <= 10) {
-    echo $i, "<br>";
+    echo $i . "<br>";
     $i++;
 }
 
-// do-while: comprueba la condición DESPUÉS (se ejecuta al menos una vez)
+// do-while: como while, pero se ejecuta al menos una vez
 $i = 1;
 do {
-    echo $i, "<br>";
+    echo $i . "<br>";
     $i++;
 } while ($i <= 10);
-
-// for: inicialización; condición; incremento
-for ($i = 10; $i >= 1; $i--) {
-    echo $i, "<br>";
-}
 ```
 
-| Bucle | Cuándo usarlo |
-| --- | --- |
-| `for` | Se conoce de antemano el número de vueltas |
-| `while` | Se repite mientras se cumpla una condición, sin saber cuántas veces |
-| `do-while` | Como `while`, pero el cuerpo debe ejecutarse al menos una vez |
-| `foreach` | Recorrer los elementos de un array (apartado 9) |
+En `for ($i = 1; $i <= 10; $i++)` hay tres partes: el valor inicial, la condición para seguir y lo que cambia en cada vuelta.
 
-### 8.5 `break` y `continue`
+### 8.4 Generar HTML con bucles
 
-- **`break`:** sale del bucle inmediatamente.
-- **`continue`:** salta al principio de la siguiente vuelta.
+Los bucles se usan mucho para construir tablas y listas. Por ejemplo, la tabla de multiplicar de un número aleatorio:
 
 ```php
 <?php
-for ($i = 1; $i <= 20; $i++) {
-    if ($i % 2 !== 0) {
-        continue;      // salta los impares
-    }
-    if ($i > 10) {
-        break;         // termina al pasar de 10
-    }
-    echo $i, " ";      // 2 4 6 8 10
+$numero = rand(1, 10);
+
+echo "<h2>Tabla del $numero</h2>";
+echo "<table border='1'>";
+for ($i = 1; $i <= 10; $i++) {
+    echo "<tr>";
+    echo "<td>$numero x $i</td>";
+    echo "<td>" . ($numero * $i) . "</td>";
+    echo "</tr>";
 }
-```
-
-### 8.6 Generar HTML con bucles
-
-Los bucles son la herramienta habitual para construir tablas y listas. Fíjate en cómo la sintaxis alternativa mantiene legible la estructura HTML:
-
-```php
-<?php $numero = rand(1, 10); ?>
-<h2>Tabla de multiplicar del <?= $numero ?></h2>
-<table border="1">
-    <?php for ($i = 1; $i <= 10; $i++): ?>
-        <tr>
-            <td><?= $numero ?> × <?= $i ?></td>
-            <td><?= $numero * $i ?></td>
-        </tr>
-    <?php endfor; ?>
-</table>
+echo "</table>";
 ```
 
 ## 9. Arrays
 
-Un array almacena varios valores en una sola variable. En PHP son muy flexibles: pueden usar índices numéricos o claves de texto, mezclar tipos y crecer o encoger libremente.
+Un array guarda varios valores en una sola variable.
 
 ### 9.1 Arrays indexados
 
+Cada valor ocupa una posición numerada que empieza en 0:
+
 ```php
 <?php
-$productos = ["Disco SSD", "Memoria RAM", "Monitor"];   // sintaxis corta
-$productos = array("Disco SSD", "Memoria RAM", "Monitor"); // sintaxis clásica
+$productos = ["Disco SSD", "Memoria RAM", "Monitor"];
 
-echo $productos[0];          // Disco SSD (los índices empiezan en 0)
-$productos[] = "Teclado";    // añade al final
-echo count($productos);      // 4
+echo $productos[0];          // Disco SSD
+$productos[] = "Teclado";    // añade un elemento al final
+echo count($productos);      // 4 (número de elementos)
 
 for ($i = 0; $i < count($productos); $i++) {
-    echo $productos[$i], "<br>";
+    echo $productos[$i] . "<br>";
 }
 ```
 
 ### 9.2 Arrays asociativos
 
-Usan claves de texto en lugar de posiciones:
+En lugar de posiciones usan claves de texto:
 
 ```php
 <?php
 $edades = ["Juan" => 25, "María" => 28, "Paco" => 27];
-$edades["Lucía"] = 31;       // añade o modifica un elemento
 
 echo $edades["María"];       // 28
+$edades["Lucía"] = 31;       // añade un elemento
 ```
 
 ### 9.3 Recorrer arrays con `foreach`
 
+`foreach` recorre todos los elementos de un array sin necesidad de contar:
+
 ```php
 <?php
 foreach ($productos as $producto) {
-    echo $producto, "<br>";
+    echo $producto . "<br>";
 }
 
 foreach ($edades as $nombre => $edad) {
@@ -965,49 +800,18 @@ foreach ($edades as $nombre => $edad) {
 }
 ```
 
-### 9.4 Arrays multidimensionales
-
-Un array puede contener otros arrays. Es la forma natural de representar tablas de datos, como las filas que devuelve una base de datos:
-
-```php
-<?php
-$catalogo = [
-    ['id' => 1, 'nombre' => 'Disco SSD 1 TB', 'precio' => 79.90],
-    ['id' => 2, 'nombre' => 'Memoria RAM 16 GB', 'precio' => 45.50],
-    ['id' => 3, 'nombre' => 'Monitor 27"', 'precio' => 229.00],
-];
-?>
-<table>
-    <tr><th>ID</th><th>Producto</th><th>Precio</th></tr>
-    <?php foreach ($catalogo as $p): ?>
-        <tr>
-            <td><?= $p['id'] ?></td>
-            <td><?= e($p['nombre']) ?></td>
-            <td><?= number_format($p['precio'], 2, ',', '.') ?> €</td>
-        </tr>
-    <?php endforeach; ?>
-</table>
-```
-
-### 9.5 Funciones de arrays más usadas
+### 9.4 Funciones útiles de arrays
 
 | Función | Qué hace |
 | --- | --- |
 | `count($a)` | Número de elementos |
 | `in_array($valor, $a)` | Comprueba si un valor está en el array |
-| `array_key_exists($clave, $a)` / `isset($a[$clave])` | Comprueba si existe una clave |
-| `array_search($valor, $a)` | Devuelve la clave de un valor |
-| `array_push($a, $v)` / `array_pop($a)` | Añade al final / saca el último |
-| `array_sum($a)`, `max($a)`, `min($a)` | Suma, máximo y mínimo |
-| `sort` / `rsort` | Ordena los valores de menor a mayor / de mayor a menor (reindexa) |
-| `asort` / `arsort` | Ordena por valor manteniendo las claves |
-| `ksort` / `krsort` | Ordena por clave |
-| `usort($a, $funcion)` | Ordena con una función de comparación propia |
-| `array_keys($a)`, `array_values($a)` | Devuelve las claves / los valores |
-| `array_map($f, $a)` | Aplica una función a cada elemento |
-| `array_filter($a, $f)` | Se queda con los elementos que cumplen una condición |
-| `implode(', ', $a)` / `explode(',', $texto)` | Une un array en una cadena / divide una cadena en un array |
-| `json_encode($a)` / `json_decode($json, true)` | Convierte a JSON / de JSON a array |
+| `array_sum($a)` | Suma de los valores |
+| `max($a)` y `min($a)` | Valor máximo y mínimo |
+| `sort($a)` y `rsort($a)` | Ordena de menor a mayor y de mayor a menor |
+| `asort($a)` y `arsort($a)` | Ordena por valor sin perder las claves |
+| `ksort($a)` y `krsort($a)` | Ordena por clave |
+| `implode(", ", $a)` | Une los elementos en una cadena |
 
 ```php
 <?php
@@ -1016,45 +820,42 @@ for ($i = 0; $i < 10; $i++) {
     $temperaturas[] = rand(1, 30);
 }
 
-echo "Valores: " . implode(', ', $temperaturas) . "<br>";
-echo "Media: " . round(array_sum($temperaturas) / count($temperaturas), 2) . "<br>";
-echo "Máxima: " . max($temperaturas) . " | Mínima: " . min($temperaturas);
-
-// Ordenar un catálogo por precio con el operador <=>
-usort($catalogo, fn($a, $b) => $a['precio'] <=> $b['precio']);
+echo "Valores: " . implode(", ", $temperaturas) . "<br>";
+echo "Media: " . array_sum($temperaturas) / count($temperaturas) . "<br>";
+echo "Máxima: " . max($temperaturas) . "<br>";
+echo "Mínima: " . min($temperaturas);
 ```
 
 ### Práctica 2: estructuras de control, bucles y arrays
 
-Trabaja en `/var/www/php/practica2`. Para los ejercicios con imágenes de dados usa las de Wikimedia Commons: [1](https://upload.wikimedia.org/wikipedia/commons/1/1b/Dice-1-b.svg), [2](https://upload.wikimedia.org/wikipedia/commons/5/5f/Dice-2-b.svg), [3](https://upload.wikimedia.org/wikipedia/commons/b/b1/Dice-3-b.svg), [4](https://upload.wikimedia.org/wikipedia/commons/f/fd/Dice-4-b.svg), [5](https://upload.wikimedia.org/wikipedia/commons/0/08/Dice-5-b.svg) y [6](https://upload.wikimedia.org/wikipedia/commons/2/26/Dice-6-b.svg).
+Trabaja en `/var/www/php/practica2`. Para los dados usa las imágenes de Wikimedia Commons: [1](https://upload.wikimedia.org/wikipedia/commons/1/1b/Dice-1-b.svg), [2](https://upload.wikimedia.org/wikipedia/commons/5/5f/Dice-2-b.svg), [3](https://upload.wikimedia.org/wikipedia/commons/b/b1/Dice-3-b.svg), [4](https://upload.wikimedia.org/wikipedia/commons/f/fd/Dice-4-b.svg), [5](https://upload.wikimedia.org/wikipedia/commons/0/08/Dice-5-b.svg) y [6](https://upload.wikimedia.org/wikipedia/commons/2/26/Dice-6-b.svg).
 
 **Condicionales**
 
 1. Simula el lanzamiento de una moneda al aire y muestra una imagen con la cara o la cruz. Usa la función [rand](https://www.php.net/manual/es/function.rand.php) y la estructura `if - else`.
-2. Genera un número aleatorio entre 0 y 10 que simule una nota y muestra la calificación según estos rangos: Insuficiente [0, 5), Suficiente [5, 6), Bien [6, 7), Notable [7, 9) y Sobresaliente [9, 10]. Resuélvelo primero con `if - elseif` y después con `match (true)`.
-3. Genera un número aleatorio entre 1 y 7 y muestra a qué día de la semana corresponde (1 es lunes, 2 martes…). Resuélvelo con `switch` y con `match`.
-4. Simula el lanzamiento de un dado y muestra la imagen del valor obtenido (de 1 a 6) usando `if - else`.
+2. Genera un número aleatorio entre 0 y 10 que simule una nota y muestra la calificación: Insuficiente [0, 5), Suficiente [5, 6), Bien [6, 7), Notable [7, 9) y Sobresaliente [9, 10].
+3. Genera un número aleatorio entre 1 y 7 y muestra a qué día de la semana corresponde (1 es lunes, 2 martes…). Usa `switch`.
+4. Simula el lanzamiento de un dado y muestra la imagen del valor obtenido usando `if - else`.
 5. Resuelve el ejercicio anterior usando `switch`.
-6. Resuelve el ejercicio anterior sin usar `if`, `switch` ni `match`. Pista: un array con las URL de las imágenes.
-7. Simula el lanzamiento de dos dados y muestra las imágenes de ambos y la suma de sus valores.
+6. Resuelve el ejercicio anterior sin usar `if` ni `switch`. Pista: guarda las direcciones de las imágenes en un array.
+7. Simula el lanzamiento de dos dados y muestra las dos imágenes y la suma de los valores.
 
 **Bucles**
 
 8. Muestra los números del 1 al 10 en una tabla de una fila y 10 columnas usando un bucle `for`. Repite el ejercicio con `while` y con `do-while`.
 9. Muestra los números del 1 al 10 en una tabla de una columna y 10 filas usando `for`.
-10. Muestra en una tabla los números pares entre 1 y 100 usando `for`.
-11. Muestra la tabla de multiplicar de un número aleatorio usando `for`.
-12. Muestra las tablas de multiplicar del 1 al 10 usando bucles `for` anidados.
+10. Muestra en una tabla los números pares entre 1 y 100.
+11. Muestra la tabla de multiplicar de un número aleatorio.
+12. Muestra las tablas de multiplicar del 1 al 10.
 
 **Arrays**
 
-13. Inicializa un array de 10 elementos con valores aleatorios entre 1 y 30 e imprime todos sus valores.
+13. Crea un array de 10 elementos con valores aleatorios entre 1 y 30 y muestra todos sus valores.
 14. Partiendo del ejercicio anterior, calcula y muestra el valor medio.
-15. Partiendo del ejercicio 13, busca y muestra el valor máximo sin usar la función `max`.
+15. Partiendo del ejercicio 13, busca y muestra el valor máximo recorriendo el array con un bucle, sin usar la función `max`.
 16. Partiendo del ejercicio 13, busca y muestra el valor mínimo sin usar la función `min`.
-17. Sobre un array de 10 temperaturas aleatorias entre 1 y 30, calcula la media, el máximo y el mínimo y muestra todos los valores calculados. Resuélvelo tres veces: con bucles `for`, con `while` y con `do-while`.
-18. Ordena el array asociativo `["Antonio" => 31, "María" => 28, "Juan" => 29, "Pepe" => 27]` de forma ascendente por valor, ascendente por clave, descendente por valor y descendente por clave. Usa [asort](https://www.php.net/manual/es/function.asort.php), [ksort](https://www.php.net/manual/es/function.ksort.php), [arsort](https://www.php.net/manual/es/function.arsort.php) y [krsort](https://www.php.net/manual/es/function.krsort.php).
-19. Muestra el siguiente array ordenado por clave con el patrón `La capital de ITALIA es ROME`. Usa [strtoupper](https://www.php.net/manual/es/function.strtoupper.php) para pasar a mayúsculas las claves y los valores.
+17. Ordena el array `["Antonio" => 31, "María" => 28, "Juan" => 29, "Pepe" => 27]` de forma ascendente por valor, ascendente por clave, descendente por valor y descendente por clave. Usa `asort`, `ksort`, `arsort` y `krsort`.
+18. Muestra el siguiente array ordenado por clave con el patrón `La capital de ITALY es ROME`. Usa [strtoupper](https://www.php.net/manual/es/function.strtoupper.php) para pasar el texto a mayúsculas.
 
     ```php
     $capitales = ["Italy" => "Rome", "Luxembourg" => "Luxembourg", "Belgium" => "Brussels",
@@ -1067,135 +868,75 @@ Trabaja en `/var/www/php/practica2`. Para los ejercicios con imágenes de dados 
         "Latvia" => "Riga", "Malta" => "Valetta", "Austria" => "Vienna", "Poland" => "Warsaw"];
     ```
 
-20. Convierte el array del ejercicio anterior en JSON con [json_encode](https://www.php.net/manual/es/function.json-encode.php) y muéstralo. Prueba la opción `JSON_PRETTY_PRINT` dentro de un `<pre>`.
-
 ## 10. Funciones integradas y de usuario
 
-Una función es un bloque de código con nombre que realiza una tarea y que se puede reutilizar. PHP trae miles de funciones integradas y permite definir las nuestras.
+Una función es un bloque de código con nombre que realiza una tarea y que se puede usar tantas veces como se quiera.
 
 ### 10.1 Funciones integradas
 
-No hace falta memorizarlas: la referencia está en el [manual de PHP](https://www.php.net/manual/es/funcref.php), y basta escribir `php.net/nombre_funcion` en el navegador para llegar a su página. Estas son algunas de las más usadas:
+PHP trae miles de funciones ya hechas. No hace falta memorizarlas: están explicadas en el [manual de PHP](https://www.php.net/manual/es/funcref.php), y basta escribir `php.net/nombre_funcion` en el navegador para llegar a su página. Algunas de las más usadas:
 
-| Grupo | Funciones |
-| --- | --- |
-| Cadenas | `strlen`, `mb_strlen`, `strtoupper`, `strtolower`, `ucfirst`, `trim`, `str_replace`, `str_contains`, `substr`, `str_pad`, `sprintf`, `number_format` |
-| Matemáticas | `rand`, `random_int`, `round`, `floor`, `ceil`, `abs`, `max`, `min`, `sqrt`, `pow` |
-| Fechas | `date`, `time`, `mktime`, `strtotime`, `checkdate`, la clase `DateTime` |
-| Tipos y variables | `isset`, `empty`, `is_numeric`, `is_int`, `intval`, `floatval`, `gettype`, `var_dump` |
-| Arrays | Las del apartado 9.5 |
-| Seguridad | `htmlspecialchars`, `password_hash`, `password_verify`, `random_bytes`, `bin2hex`, `filter_var` |
-| Ficheros | `file_exists`, `file_get_contents`, `file_put_contents`, `fopen`, `move_uploaded_file`, `unlink` |
-| HTTP | `header`, `setcookie`, `http_response_code`, `session_start` |
-
-> Las funciones `str…` cuentan bytes, no caracteres: `strlen("Señor")` devuelve 6 porque la ñ ocupa dos bytes en UTF-8. Para textos en español usa sus versiones `mb_…` (`mb_strlen`, `mb_strtoupper`, `mb_substr`), de la extensión `mbstring`.
-
-```php
-<?php
-echo date('d/m/Y H:i');                       // 18/12/2026 10:30
-echo sprintf('%05.2f', 3.14159);              // 03.14
-echo number_format(1234.5, 2, ',', '.');      // 1.234,50
-echo str_replace('mundo', 'clase', 'Hola mundo'); // Hola clase
-echo mb_strtoupper('españa');                 // ESPAÑA
-echo random_int(1, 6);                        // número aleatorio seguro entre 1 y 6
-```
+| Función | Qué hace | Ejemplo | Resultado |
+| --- | --- | --- | --- |
+| `strlen` | Longitud de una cadena | `strlen("Hola")` | `4` |
+| `strtoupper` | Pasa a mayúsculas | `strtoupper("hola")` | `HOLA` |
+| `strtolower` | Pasa a minúsculas | `strtolower("HOLA")` | `hola` |
+| `trim` | Quita los espacios del principio y del final | `trim("  hola ")` | `hola` |
+| `str_replace` | Reemplaza un texto | `str_replace("a", "o", "casa")` | `coso` |
+| `rand` | Número aleatorio | `rand(1, 6)` | Entre 1 y 6 |
+| `round` | Redondea | `round(3.567, 2)` | `3.57` |
+| `number_format` | Formatea un número | `number_format(1234.5, 2, ',', '.')` | `1.234,50` |
+| `date` | Fecha y hora actuales | `date("d/m/Y H:i")` | `18/12/2026 10:30` |
+| `isset` | Comprueba si una variable existe | `isset($_POST['nombre'])` | `true` o `false` |
+| `empty` | Comprueba si una variable está vacía | `empty($nombre)` | `true` o `false` |
+| `is_numeric` | Comprueba si es un número | `is_numeric("12")` | `true` |
 
 ### 10.2 Funciones de usuario
 
+También podemos crear nuestras propias funciones con la palabra `function`:
+
 ```php
 <?php
-function saludar(string $nombre, string $saludo = 'Hola'): string
+function saludar($nombre)
 {
-    return "$saludo, $nombre";
+    echo "Hola, $nombre<br>";
 }
 
-echo saludar('Ana');               // Hola, Ana
-echo saludar('Ana', 'Buenos días'); // Buenos días, Ana
-echo saludar(saludo: 'Hey', nombre: 'Luis');  // argumentos con nombre (PHP 8)
+saludar("Ana");     // Hola, Ana
+saludar("Luis");    // Hola, Luis
 ```
 
-Elementos de una función:
-
-- **Nombre:** describe lo que hace, con un verbo (`calcular_media`, `mostrar_tabla`). No distingue mayúsculas de minúsculas, pero escríbelo siempre igual.
-- **Parámetros:** los datos de entrada. Pueden tener un tipo (`string $nombre`) y un valor por defecto (`$saludo = 'Hola'`); los que tienen valor por defecto van al final.
-- **Tipo de retorno:** lo que devuelve (`: string`). Si no devuelve nada, `: void`. Un `?` delante indica que también puede devolver `null` (`: ?array`).
-- **`return`:** devuelve el valor y termina la función.
-
-Declarar tipos hace que PHP compruebe los datos y lance un error claro si llega algo inesperado. Para que no haga conversiones automáticas, se activa el modo estricto con una línea al principio de cada archivo:
+Una función puede recibir varios datos (parámetros), tener valores por defecto y devolver un resultado con `return`:
 
 ```php
 <?php
-declare(strict_types=1);
-
-function doble(int $n): int
+function precio_con_iva($precio, $iva = 0.21)
 {
-    return $n * 2;
+    return $precio * (1 + $iva);
 }
 
-echo doble(4);     // 8
-echo doble("4");   // TypeError: en modo estricto no convierte la cadena
+echo precio_con_iva(100);         // 121 (usa el IVA por defecto)
+echo precio_con_iva(100, 0.10);   // 110
 ```
 
-### 10.3 Paso de parámetros por valor y por referencia
+Las variables creadas dentro de una función solo existen dentro de ella, y la función no ve las variables de fuera. Por eso los datos que necesita se le pasan como parámetros.
 
-Por defecto, la función recibe una copia del dato: si la modifica, la variable original no cambia. Con `&` delante del parámetro, recibe la variable original:
+### 10.3 Guardar las funciones en un archivo
 
-```php
-<?php
-function incrementar(int &$n): void
-{
-    $n++;
-}
-
-$contador = 5;
-incrementar($contador);
-echo $contador;   // 6
-```
-
-### 10.4 Funciones anónimas y funciones flecha
-
-Son funciones sin nombre que se guardan en una variable o se pasan como argumento a otra función, algo muy habitual con `usort`, `array_map` o `array_filter`:
-
-```php
-<?php
-$precios = [10, 25, 8, 40];
-
-$con_iva = array_map(fn($p) => $p * 1.21, $precios);   // función flecha
-$caros = array_filter($precios, function ($p) {        // función anónima
-    return $p > 20;
-});
-```
-
-### 10.5 Organizar las funciones en archivos
-
-Las funciones que se usan en varias páginas se agrupan en un archivo y se cargan con `require_once`:
-
-```text
-/var/www/php/practica3/
-├── funciones.php
-└── index.php
-```
+Las funciones que se usan en varias páginas se guardan en un archivo, por ejemplo `funciones.php`, y se incluyen con `require_once`:
 
 `funciones.php`:
 
 ```php
 <?php
-declare(strict_types=1);
-
-/** Escapa un texto para mostrarlo en HTML de forma segura. */
-function e(?string $texto): string
+function precio_con_iva($precio, $iva = 0.21)
 {
-    return htmlspecialchars($texto ?? '', ENT_QUOTES, 'UTF-8');
+    return $precio * (1 + $iva);
 }
 
-/** Devuelve un array de $n enteros aleatorios entre $min y $max. */
-function inicializar_array(int $n, int $min, int $max): array
+function formatear_precio($precio)
 {
-    $resultado = [];
-    for ($i = 0; $i < $n; $i++) {
-        $resultado[] = random_int($min, $max);
-    }
-    return $resultado;
+    return number_format($precio, 2, ',', '.') . " €";
 }
 ```
 
@@ -1203,332 +944,272 @@ function inicializar_array(int $n, int $min, int $max): array
 
 ```php
 <?php
-declare(strict_types=1);
-require_once __DIR__ . '/funciones.php';
+require_once 'funciones.php';
 
-$numeros = inicializar_array(10, 1, 30);
-echo e(implode(', ', $numeros));
+echo formatear_precio(precio_con_iva(100));   // 121,00 €
 ```
 
 ### Práctica 3: funciones
 
-Trabaja en `/var/www/php/practica3`. Todas las funciones deben declarar el tipo de sus parámetros y de su valor de retorno, llevar un comentario DocBlock y el archivo debe empezar por `declare(strict_types=1);`.
+Trabaja en `/var/www/php/practica3`.
 
-1. Escribe una función que reciba un número y muestre su tabla de multiplicar en una tabla HTML.
-2. Escribe una función que reciba dos parámetros (inicio y fin) y muestre las tablas de multiplicar de todos los números entre ambos. Reutiliza la función del ejercicio anterior.
-3. Escribe una función `inicializar_array` que reciba `numero_de_elementos`, `min` y `max` y devuelva un array de enteros aleatorios entre `min` y `max` con ese número de elementos.
+1. Escribe una función que reciba un número y muestre su tabla de multiplicar.
+2. Escribe una función que reciba dos números (inicio y fin) y muestre las tablas de multiplicar de todos los números entre ambos. Usa la función del ejercicio anterior.
+3. Escribe una función `inicializar_array` que reciba tres parámetros (`numero_de_elementos`, `min` y `max`) y devuelva un array de números aleatorios entre `min` y `max` con ese número de elementos.
 4. Escribe una función `calcular_media` que reciba un array y devuelva la media de sus valores.
-5. Escribe una función `calcular_maximo` que reciba un array y devuelva su valor máximo.
-6. Escribe una función `calcular_minimo` que reciba un array y devuelva su valor mínimo.
+5. Escribe una función `calcular_maximo` que reciba un array y devuelva el valor máximo.
+6. Escribe una función `calcular_minimo` que reciba un array y devuelva el valor mínimo.
 7. Escribe una función `imprimir_array` que reciba un array y muestre su contenido en una tabla de dos columnas: la posición y el valor.
-8. Crea un archivo `funciones.php` con todas las funciones anteriores y la función `e()`. Escribe un script `index.php` que lo incluya con `require_once` y use cada una de ellas.
-9. Escribe una función `formatear_precio(float $precio): string` que devuelva el precio con dos decimales, coma decimal, punto de miles y el símbolo del euro (`1.234,50 €`).
-10. Comprueba qué ocurre si llamas a `calcular_media` con un array vacío y modifícala para que no falle (por ejemplo, devolviendo `0.0` o lanzando una excepción, como verás en el apartado 11).
+8. Guarda todas las funciones anteriores en un archivo `funciones.php`. Escribe un script `index.php` que lo incluya con [require_once](https://www.php.net/manual/es/function.require-once.php) y use cada una de ellas.
 
 ## 11. Gestión de errores
 
-Todo programa falla alguna vez: un archivo que no existe, una base de datos caída, un dato inesperado del usuario. Gestionar los errores significa tres cosas: verlos mientras desarrollamos, registrarlos siempre y no mostrar nunca detalles técnicos al usuario en producción.
+### 11.1 Tipos de errores
 
-### 11.1 Tipos de errores en PHP
+| Tipo | Ejemplo | ¿Qué pasa? |
+| --- | --- | --- |
+| Error de sintaxis (*Parse error*) | Falta un `;` o una llave | El script no llega a ejecutarse |
+| Error fatal (*Fatal error*) | Llamar a una función que no existe | El script se detiene en ese punto |
+| Aviso (*Warning*) | Usar una variable que no existe o incluir un archivo que no existe | El script continúa, pero algo va mal |
+| Obsoleto (*Deprecated*) | Usar algo que desaparecerá en futuras versiones | El script continúa |
 
-| Nivel | Constante | Qué significa | ¿Detiene el script? |
-| --- | --- | --- | --- |
-| Error de sintaxis | `E_PARSE` | El código está mal escrito (falta un `;`, una llave…) | Sí, ni siquiera empieza |
-| Error fatal | `E_ERROR` | Algo imposible de continuar: llamar a una función que no existe, memoria agotada | Sí |
-| Aviso | `E_WARNING` | Problema serio pero recuperable: incluir con `include` un archivo que no existe, dividir entre cero en versiones antiguas | No |
-| Advertencia menor | `E_NOTICE` | Posible fallo: usar una clave de array que no existe | No |
-| Obsoleto | `E_DEPRECATED` | Se usa algo que desaparecerá en futuras versiones | No |
+El mensaje de error indica siempre el archivo y la línea. Si es un error de sintaxis, el fallo suele estar en esa línea o en la anterior.
 
-Desde PHP 8, muchos errores que antes eran avisos se lanzan como excepciones (`TypeError`, `ValueError`, `DivisionByZeroError`), que se pueden capturar con `try`/`catch`.
+### 11.2 Ver los errores: desarrollo y producción
 
-### 11.2 Desarrollo y producción
+- **En desarrollo** queremos ver los errores en la página para corregirlos. Por eso, en el apartado 4.3 activamos `display_errors` en nuestro sitio de prácticas.
+- **En producción**, en un servidor real, los errores no se muestran en la página (`display_errors = Off`), porque pueden revelar información del servidor a cualquier visitante. Se guardan en un registro que solo ve el administrador.
 
-La configuración de errores se controla con estas directivas de `php.ini` (o, como hicimos en el apartado 4.3, en el host virtual):
-
-| Directiva | Desarrollo | Producción | Para qué sirve |
-| --- | --- | --- | --- |
-| `error_reporting` | `E_ALL` | `E_ALL` | Qué niveles de error se tienen en cuenta |
-| `display_errors` | `On` | `Off` | Mostrar los errores en la página |
-| `display_startup_errors` | `On` | `Off` | Mostrar errores del arranque de PHP |
-| `log_errors` | `On` | `On` | Guardar los errores en un registro |
-| `error_log` | (registro de Apache) | Ruta de un archivo | Dónde se guardan |
-
-En producción `display_errors` debe estar en `Off`: un mensaje de error puede revelar rutas del servidor, nombres de tablas o incluso contraseñas de la base de datos. El usuario debe ver un mensaje genérico y el detalle debe quedar en el registro, donde solo lo lee el administrador.
-
-Ubuntu trae `display_errors = Off` en `/etc/php/8.3/apache2/php.ini`, que es lo correcto para un servidor. Nuestro sitio de prácticas lo activa solo para sí mismo. Puedes comprobar los valores efectivos con un script:
-
-```php
-<?php
-echo 'display_errors: ', ini_get('display_errors'), '<br>';
-echo 'error_reporting: ', error_reporting(), '<br>';
-echo 'log_errors: ', ini_get('log_errors');
-```
-
-Y ver el registro desde la terminal de la VM:
+Si una página sale en blanco, consulta el registro de errores desde la terminal de la VM:
 
 ```bash
 sudo tail -n 20 /var/log/apache2/php-error.log
 ```
 
-### 11.3 Excepciones: `try`, `catch` y `finally`
+### 11.3 Comprobar antes de usar
 
-Una excepción es un objeto que representa un error. Se lanza con `throw` y se captura con `try`/`catch`. Si nadie la captura, el script termina con un error fatal.
+Muchos errores se evitan comprobando las cosas antes de usarlas:
 
 ```php
 <?php
-declare(strict_types=1);
+// Comprobar que llega un dato antes de usarlo
+if (isset($_GET['nombre'])) {
+    echo "Hola, " . htmlspecialchars($_GET['nombre']);
+} else {
+    echo "No se ha indicado ningún nombre";
+}
 
-function dividir(float $a, float $b): float
+// Comprobar que un archivo existe antes de incluirlo
+if (file_exists('menu.php')) {
+    include 'menu.php';
+}
+```
+
+### 11.4 Excepciones: `try` y `catch`
+
+Algunas operaciones, como conectarse a una base de datos, lanzan una excepción cuando fallan. Una excepción se puede capturar con `try` y `catch` para mostrar un mensaje en lugar de que la página se rompa:
+
+```php
+<?php
+try {
+    // Código que puede fallar
+    $conexion = new PDO("mysql:host=localhost;dbname=ud5", "usuario", "clave");
+    echo "Conexión correcta";
+} catch (Exception $e) {
+    // Qué hacer si falla
+    echo "No se ha podido conectar con la base de datos.";
+    error_log($e->getMessage());   // guarda el detalle en el registro de errores
+}
+```
+
+También podemos lanzar nuestras propias excepciones con `throw`:
+
+```php
+<?php
+function dividir($a, $b)
 {
     if ($b == 0) {
-        throw new InvalidArgumentException('No se puede dividir entre cero');
+        throw new Exception("No se puede dividir entre cero");
     }
     return $a / $b;
 }
 
 try {
-    echo dividir(10, 2), '<br>';   // 5
-    echo dividir(10, 0), '<br>';   // lanza la excepción: no se ejecuta lo que sigue
-    echo 'Esto no se muestra';
-} catch (InvalidArgumentException $e) {
-    echo 'Error: ', e($e->getMessage());
-} finally {
-    echo '<br>Este bloque se ejecuta siempre, haya error o no.';
+    echo dividir(10, 2);    // 5
+    echo dividir(10, 0);    // lanza la excepción
+} catch (Exception $e) {
+    echo "Error: " . $e->getMessage();
 }
 ```
 
-- **`try`:** el código que puede fallar.
-- **`catch (Tipo $e)`:** qué hacer si se lanza una excepción de ese tipo. Puede haber varios `catch` para distintos tipos.
-- **`finally`:** opcional; se ejecuta siempre, por ejemplo para cerrar un archivo.
+### 11.5 Errores habituales
 
-Métodos útiles del objeto excepción: `getMessage()` (mensaje), `getCode()` (código), `getFile()` y `getLine()` (dónde se produjo) y `getTraceAsString()` (pila de llamadas).
-
-En PHP todas las excepciones y errores lanzables implementan la interfaz `Throwable`, que tiene dos ramas: `Exception` (errores de la aplicación: `PDOException`, `InvalidArgumentException`, `RuntimeException`…) y `Error` (errores internos del motor: `TypeError`, `ValueError`, `DivisionByZeroError`…).
-
-### 11.4 Registrar errores y mostrar mensajes amables
-
-El patrón habitual en una aplicación web es registrar el detalle y mostrar al usuario un mensaje genérico:
-
-```php
-<?php
-try {
-    $pdo = new PDO($dsn, $usuario, $clave);
-} catch (PDOException $e) {
-    error_log('Error de conexión a la BD: ' . $e->getMessage());   // al registro
-    http_response_code(500);
-    exit('Lo sentimos, el servicio no está disponible. Inténtalo más tarde.');
-}
-```
-
-Para no repetir `try`/`catch` en todas partes, se puede definir un manejador global que atrape cualquier excepción no capturada:
-
-```php
-<?php
-set_exception_handler(function (Throwable $e) {
-    error_log($e::class . ': ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
-    http_response_code(500);
-    echo '<h1>Se ha producido un error</h1><p>Inténtalo de nuevo más tarde.</p>';
-});
-```
-
-### 11.5 Errores habituales y cómo resolverlos
-
-| Mensaje | Causa probable | Solución |
+| Mensaje | Causa | Solución |
 | --- | --- | --- |
-| Página en blanco | Error fatal con `display_errors = Off` | Revisar el registro de errores de Apache |
-| `Parse error: syntax error, unexpected …` | Falta un `;`, una llave o unas comillas | Revisar la línea indicada y la anterior; `php -l archivo.php` |
-| `Warning: Undefined variable $x` | Variable no inicializada o fuera de ámbito | Inicializarla o pasarla como parámetro |
-| `Warning: Undefined array key "nombre"` | Se lee `$_POST['nombre']` sin que exista | Usar `$_POST['nombre'] ?? ''` |
-| `Fatal error: Uncaught Error: Call to undefined function` | Función mal escrita o archivo no incluido | Revisar el nombre y el `require` |
-| `Warning: Cannot modify header information - headers already sent` | Se envió HTML (o un espacio) antes de `header()`, `setcookie()` o `session_start()` | Llamarlas antes de cualquier salida; quitar espacios antes de `<?php` y el `?>` final |
-| `Failed to open stream: Permission denied` | Apache (`www-data`) no puede leer o escribir el archivo | Revisar propietario y permisos |
-| `SQLSTATE[HY000] [1045] Access denied` | Usuario o contraseña de MySQL incorrectos | Revisar la configuración de conexión |
+| Página en blanco | Error con los errores ocultos | Mirar el registro de errores |
+| `Parse error: syntax error` | Falta un `;`, una llave o unas comillas | Revisar la línea indicada y la anterior |
+| `Warning: Undefined variable $x` | La variable no tiene valor | Darle un valor antes de usarla |
+| `Warning: Undefined array key "nombre"` | Se lee `$_POST['nombre']` y no ha llegado | Comprobarlo antes con `isset` |
+| `Fatal error: Call to undefined function` | Nombre mal escrito o archivo no incluido | Revisar el nombre y el `require` |
+| `Cannot modify header information - headers already sent` | Se ha escrito algo antes de `header()` o `session_start()` | Ponerlos al principio del archivo, antes de cualquier HTML |
+| `Permission denied` | Apache no puede leer o escribir el archivo | Revisar los permisos |
 
 ## 12. Mecanismos de introducción de información: formularios
 
-### 12.1 Cómo viajan los datos: GET y POST
+### 12.1 GET y POST
 
-Un formulario HTML envía los datos que introduce el usuario a la URL indicada en `action`, con el método indicado en `method`. PHP los recibe en las superglobales `$_GET` o `$_POST`, que son arrays asociativos cuyas claves son los atributos `name` de los campos.
-
-```mermaid
-sequenceDiagram
-    participant U as Usuario
-    participant N as Navegador
-    participant S as saludo.php
-    U->>N: Escribe "Ana" y pulsa Enviar
-    alt method="get"
-        N->>S: GET /saludo.php?nombre=Ana
-        Note over S: $_GET['nombre'] = "Ana"
-    else method="post"
-        N->>S: POST /saludo.php (cuerpo: nombre=Ana)
-        Note over S: $_POST['nombre'] = "Ana"
-    end
-    S-->>N: HTML con "Hola, Ana"
-```
+Un formulario HTML envía los datos al archivo indicado en `action`, con el método indicado en `method`. PHP los recibe en `$_GET` o en `$_POST`, usando como clave el atributo `name` de cada campo.
 
 | | GET | POST |
 | --- | --- | --- |
-| Dónde van los datos | En la URL (`?nombre=Ana&edad=20`) | En el cuerpo de la petición |
-| Visibles | Sí: en la barra de direcciones, el historial y los registros del servidor | No a simple vista (pero no van cifrados sin HTTPS) |
-| Tamaño | Limitado (unos pocos miles de caracteres) | Grande (lo limita `post_max_size`) |
-| Se puede guardar como marcador o compartir | Sí | No |
-| Uso adecuado | Consultar: búsquedas, filtros, paginación, ver un producto (`producto.php?id=5`) | Modificar: altas, ediciones, borrados, login, subida de ficheros |
+| Dónde van los datos | En la URL: `saludo.php?nombre=Ana` | Dentro de la petición, no se ven en la URL |
+| Cantidad de datos | Poca | Mucha, incluidos ficheros |
+| Se usa para | Buscar, filtrar, ver una página (`producto.php?id=5`) | Enviar datos: registros, login, altas, pedidos |
 
-La regla: GET para leer y POST para cambiar algo. Nunca envíes contraseñas por GET.
+Nunca envíes contraseñas por GET: quedarían a la vista en la barra de direcciones y en el historial.
 
-### 12.2 Un formulario que se procesa a sí mismo
+### 12.2 Un formulario y su script
 
-Lo más habitual es que el mismo script muestre el formulario y procese los datos. El script distingue los dos casos mirando el método de la petición:
+`formulario.html`:
+
+```html
+<form action="saludo.php" method="post">
+    <label for="nombre">Nombre:</label>
+    <input type="text" id="nombre" name="nombre">
+    <button type="submit">Enviar</button>
+</form>
+```
+
+`saludo.php`:
 
 ```php
 <?php
-declare(strict_types=1);
-require_once __DIR__ . '/funciones.php';
+$nombre = $_POST['nombre'];
+echo "Hola, " . htmlspecialchars($nombre);
+```
 
-$nombre = '';
-$errores = [];
+### 12.3 Un formulario que se procesa a sí mismo
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nombre = trim($_POST['nombre'] ?? '');
+Es habitual que el mismo archivo muestre el formulario y procese los datos. Para saber si se ha enviado, se comprueba con `isset`:
 
-    if ($nombre === '') {
-        $errores[] = 'El nombre es obligatorio.';
-    } elseif (mb_strlen($nombre) > 50) {
-        $errores[] = 'El nombre no puede tener más de 50 caracteres.';
-    }
-}
-?>
+```php
 <!DOCTYPE html>
 <html lang="es">
 <head><meta charset="UTF-8"><title>Saludo</title></head>
 <body>
-    <?php if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$errores): ?>
-        <p>¡Hola, <?= e($nombre) ?>!</p>
-    <?php endif; ?>
+<?php
+if (isset($_POST['nombre'])) {
+    $nombre = trim($_POST['nombre']);
 
-    <?php foreach ($errores as $error): ?>
-        <p style="color: red"><?= e($error) ?></p>
-    <?php endforeach; ?>
-
-    <form method="post" action="">
+    if (empty($nombre)) {
+        echo "<p style='color: red'>El nombre es obligatorio.</p>";
+    } else {
+        echo "<p>Hola, " . htmlspecialchars($nombre) . "</p>";
+    }
+}
+?>
+    <form method="post">
         <label for="nombre">Nombre:</label>
-        <input type="text" id="nombre" name="nombre" value="<?= e($nombre) ?>" required>
+        <input type="text" id="nombre" name="nombre">
         <button type="submit">Enviar</button>
     </form>
 </body>
 </html>
 ```
 
-Fíjate en tres detalles:
+- **`isset($_POST['nombre'])`:** comprueba si el formulario se ha enviado.
+- **`trim()`:** quita los espacios sobrantes.
+- **`empty()`:** comprueba si el campo está vacío.
+- **`htmlspecialchars()`:** muestra el dato de forma segura (apartado 6.3).
 
-- **`$_POST['nombre'] ?? ''`:** evita el aviso si el campo no llega.
-- **`value="<?= e($nombre) ?>"`:** si hay errores, el formulario conserva lo que escribió el usuario, y escapado para que no rompa el HTML.
-- **`required` en el HTML no basta:** cualquiera puede quitarlo con las herramientas del navegador o enviar la petición con `curl`. La validación que cuenta es la de PHP.
+### 12.4 Validar los datos
 
-### 12.3 Otros tipos de campos
+Los datos que llegan de un formulario hay que comprobarlos siempre en PHP. Los atributos de HTML como `required` ayudan, pero el usuario puede saltárselos fácilmente.
 
 ```php
+<?php
+$errores = [];
+
+if (isset($_POST['enviar'])) {
+    $nombre = trim($_POST['nombre']);
+    $edad = $_POST['edad'];
+    $email = trim($_POST['email']);
+
+    if (empty($nombre)) {
+        $errores[] = "El nombre es obligatorio.";
+    }
+    if (!is_numeric($edad) || $edad < 0 || $edad > 120) {
+        $errores[] = "La edad debe ser un número entre 0 y 120.";
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errores[] = "El correo electrónico no es válido.";
+    }
+
+    if (empty($errores)) {
+        echo "<p>Datos correctos.</p>";
+    } else {
+        foreach ($errores as $error) {
+            echo "<p style='color: red'>$error</p>";
+        }
+    }
+}
+```
+
+La función `filter_var` con `FILTER_VALIDATE_EMAIL` comprueba que el texto tenga formato de correo electrónico.
+
+### 12.5 Otros tipos de campos
+
+```html
 <form method="post">
-    <!-- Lista desplegable -->
+    <!-- Lista desplegable: llega el value de la opción elegida -->
     <select name="moneda">
-        <option value="eur">Euro</option>
-        <option value="usd">Dólar estadounidense</option>
+        <option value="euro">Euro</option>
+        <option value="dolar">Dólar</option>
     </select>
 
     <!-- Botones de opción: llega un único valor -->
-    <label><input type="radio" name="envio" value="normal" checked> Normal</label>
-    <label><input type="radio" name="envio" value="urgente"> Urgente</label>
+    <input type="radio" name="envio" value="normal" checked> Normal
+    <input type="radio" name="envio" value="urgente"> Urgente
 
-    <!-- Casillas múltiples: los corchetes hacen que PHP reciba un array -->
-    <label><input type="checkbox" name="extras[]" value="garantia"> Garantía ampliada</label>
-    <label><input type="checkbox" name="extras[]" value="montaje"> Montaje</label>
+    <!-- Casilla: solo llega si está marcada -->
+    <input type="checkbox" name="acepto"> Acepto las condiciones
 
-    <!-- Casilla única: solo llega si está marcada -->
-    <label><input type="checkbox" name="acepto" value="1"> Acepto las condiciones</label>
-
-    <!-- Campo oculto: el usuario no lo ve, pero puede modificarlo -->
-    <input type="hidden" name="id" value="42">
-
-    <button type="submit">Enviar</button>
+    <button type="submit" name="enviar">Enviar</button>
 </form>
 ```
 
 ```php
 <?php
-$moneda = $_POST['moneda'] ?? 'eur';
-$extras = $_POST['extras'] ?? [];          // array con los valores marcados
-$acepto = isset($_POST['acepto']);          // true si se marcó
+if (isset($_POST['enviar'])) {
+    $moneda = $_POST['moneda'];
+    $envio = $_POST['envio'];
 
-// Comprobar que el valor está entre los permitidos (lista blanca)
-if (!in_array($moneda, ['eur', 'usd'], true)) {
-    $errores[] = 'Moneda no válida.';
+    if (isset($_POST['acepto'])) {
+        echo "Has aceptado las condiciones";
+    } else {
+        echo "Debes aceptar las condiciones";
+    }
 }
 ```
 
-Nunca confíes en que el valor de un `select`, un `radio` o un campo oculto sea uno de los que pusiste en el HTML: el usuario puede enviar cualquier cosa. Compruébalo siempre con una lista de valores permitidos.
+### 12.6 Redirigir a otra página
 
-### 12.4 Validar y sanear los datos
-
-- **Validar** es comprobar que el dato cumple las reglas (obligatorio, número entre 1 y 20, correo con formato correcto…). Si no las cumple, se rechaza y se informa al usuario.
-- **Sanear** es limpiar el dato (quitar espacios con `trim`, convertir a entero…).
-- **Escapar** es prepararlo para el lugar donde se va a usar: `htmlspecialchars` para HTML, sentencias preparadas para SQL (apartado 13).
-
-La función `filter_var` y su variante `filter_input`, que lee directamente de `$_GET` o `$_POST`, resuelven las validaciones más comunes:
+La función `header("Location: …")` envía al navegador a otra página. Se usa, por ejemplo, después de guardar unos datos o cuando un usuario no tiene permiso para ver una página. Debe llamarse antes de escribir cualquier HTML, y conviene poner `exit` justo después para que el resto del script no se ejecute:
 
 ```php
 <?php
-$email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
-$cantidad = filter_input(INPUT_POST, 'cantidad', FILTER_VALIDATE_INT, [
-    'options' => ['min_range' => 1, 'max_range' => 20],
-]);
-$precio = filter_input(INPUT_POST, 'precio', FILTER_VALIDATE_FLOAT);
-$web = filter_input(INPUT_POST, 'web', FILTER_VALIDATE_URL);
-
-// Devuelven false si el dato no es válido y null si no se envió
-if (!$email) {
-    $errores[] = 'Introduce un correo electrónico válido.';
-}
-if ($cantidad === false || $cantidad === null) {
-    $errores[] = 'La cantidad debe ser un número entre 1 y 20.';
-}
+header("Location: gracias.php");
+exit;
 ```
 
-### 12.5 Patrón PRG: Post/Redirect/Get
+### 12.7 Subida de ficheros
 
-Si tras enviar un formulario por POST el usuario recarga la página, el navegador vuelve a enviar los datos: un pedido podría registrarse dos veces. Para evitarlo, después de procesar un POST con éxito se redirige a otra página con `header('Location: …')`:
+Para subir ficheros, el formulario necesita `method="post"` y `enctype="multipart/form-data"`:
 
-```php
-<?php
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$errores) {
-    // ... guardar los datos ...
-    header('Location: gracias.php');
-    exit;   // imprescindible: header() no detiene el script
-}
-```
-
-```mermaid
-sequenceDiagram
-    participant N as Navegador
-    participant S as Servidor
-    N->>S: POST /pedido.php (datos)
-    S->>S: guarda el pedido
-    S-->>N: 303 See Other, Location: gracias.php
-    N->>S: GET /gracias.php
-    S-->>N: 200 OK "Pedido recibido"
-    Note over N: Recargar ahora repite el GET,<br/>no el pedido
-```
-
-Como cualquier cabecera, `header()` debe llamarse antes de enviar cualquier salida al navegador, incluido un espacio o una línea en blanco antes de `<?php`.
-
-### 12.6 Subida de ficheros
-
-Para enviar ficheros, el formulario necesita `method="post"` y `enctype="multipart/form-data"`:
-
-```php
+```html
 <form method="post" enctype="multipart/form-data">
-    <label for="imagen">Imagen (JPG, PNG o WebP, máx. 2 MB):</label>
-    <input type="file" id="imagen" name="imagen" accept="image/jpeg,image/png,image/webp">
-    <button type="submit">Subir</button>
+    <input type="file" name="imagen">
+    <button type="submit" name="subir">Subir</button>
 </form>
 ```
 
@@ -1536,106 +1217,65 @@ PHP guarda el fichero en una carpeta temporal y deja su información en `$_FILES
 
 | Clave | Contenido |
 | --- | --- |
-| `name` | Nombre original del archivo en el equipo del usuario |
-| `type` | Tipo MIME que declara el navegador (no es de fiar) |
+| `name` | Nombre original del archivo |
 | `tmp_name` | Ruta temporal en el servidor |
-| `error` | Código de error (`UPLOAD_ERR_OK` vale `0` si todo fue bien) |
 | `size` | Tamaño en bytes |
+| `error` | `0` si se ha subido bien |
 
-Si el script no mueve el fichero a otra carpeta con `move_uploaded_file()`, PHP lo borra al terminar. Una subida de ficheros mal hecha es una de las vías de ataque más peligrosas: si alguien consigue subir un `.php` a una carpeta pública, puede ejecutar código en tu servidor. Por eso hay que comprobar el tipo real del contenido, limitar el tamaño y generar un nombre nuevo:
+Con `move_uploaded_file()` se mueve a su carpeta definitiva. Antes hay que comprobar que es del tipo permitido, porque si alguien consiguiera subir un archivo `.php` podría ejecutar código en el servidor:
 
 ```php
 <?php
-declare(strict_types=1);
-require_once __DIR__ . '/funciones.php';
+if (isset($_POST['subir'])) {
+    $nombre = $_FILES['imagen']['name'];
+    $temporal = $_FILES['imagen']['tmp_name'];
+    $tamano = $_FILES['imagen']['size'];
 
-const TAM_MAXIMO = 2 * 1024 * 1024;   // 2 MB
-const TIPOS_PERMITIDOS = [
-    'image/jpeg' => 'jpg',
-    'image/png'  => 'png',
-    'image/webp' => 'webp',
-];
+    // Extensión del archivo en minúsculas
+    $extension = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
+    $permitidas = ["jpg", "jpeg", "png", "gif"];
 
-$mensaje = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $fichero = $_FILES['imagen'] ?? null;
-
-    if (!$fichero || $fichero['error'] !== UPLOAD_ERR_OK) {
-        $mensaje = 'No se ha recibido ningún fichero o se ha producido un error al subirlo.';
-    } elseif ($fichero['size'] > TAM_MAXIMO) {
-        $mensaje = 'El fichero supera los 2 MB.';
+    if ($_FILES['imagen']['error'] != 0) {
+        echo "Error al subir el archivo.";
+    } elseif (!in_array($extension, $permitidas)) {
+        echo "Solo se permiten imágenes JPG, PNG o GIF.";
+    } elseif ($tamano > 2 * 1024 * 1024) {
+        echo "La imagen no puede superar los 2 MB.";
     } else {
-        // Tipo REAL según el contenido, no según la extensión ni lo que diga el navegador
-        $tipo = (new finfo(FILEINFO_MIME_TYPE))->file($fichero['tmp_name']);
-
-        if (!isset(TIPOS_PERMITIDOS[$tipo])) {
-            $mensaje = 'Solo se permiten imágenes JPG, PNG o WebP.';
-        } else {
-            // Nombre aleatorio: evita sobrescribir archivos y nombres maliciosos
-            $nombre = bin2hex(random_bytes(16)) . '.' . TIPOS_PERMITIDOS[$tipo];
-            $destino = __DIR__ . '/subidas/' . $nombre;
-
-            if (move_uploaded_file($fichero['tmp_name'], $destino)) {
-                $mensaje = 'Imagen subida correctamente.';
-            } else {
-                $mensaje = 'No se pudo guardar la imagen.';
-            }
-        }
+        // Nombre único para no sobrescribir otras imágenes
+        $nuevo_nombre = uniqid() . "." . $extension;
+        move_uploaded_file($temporal, "subidas/" . $nuevo_nombre);
+        echo "Imagen subida:<br><img src='subidas/$nuevo_nombre' width='300'>";
     }
 }
-?>
-<p><?= e($mensaje) ?></p>
-<?php if (isset($nombre) && str_starts_with($mensaje, 'Imagen subida')): ?>
-    <img src="subidas/<?= e($nombre) ?>" alt="Imagen subida" width="300">
-<?php endif; ?>
 ```
 
-La carpeta de destino debe existir y Apache debe poder escribir en ella. Además, conviene impedir que se ejecute PHP dentro de ella por si algo se cuela:
+La carpeta `subidas` debe existir y Apache debe poder escribir en ella:
 
 ```bash
-mkdir -p /var/www/php/practica4/subidas
+mkdir /var/www/php/practica4/subidas
 sudo chown www-data:www-data /var/www/php/practica4/subidas
-sudo chmod 775 /var/www/php/practica4/subidas
 ```
-
-`/var/www/php/practica4/subidas/.htaccess`:
-
-```apache
-# No ejecutar PHP en la carpeta de subidas
-<FilesMatch "\.(php|phar|phtml)$">
-    Require all denied
-</FilesMatch>
-php_flag engine off
-```
-
-El tamaño máximo también lo limitan `upload_max_filesize` y `post_max_size` en `php.ini` (los ampliamos en la UD2 a 100 MB). Si el fichero supera esos límites, `$_FILES` llega con un código de error o directamente vacío.
 
 ### Práctica 4: formularios y subida de ficheros
 
-Trabaja en `/var/www/php/practica4`. En todos los ejercicios valida los datos en el servidor, conserva los valores introducidos cuando haya errores y escapa toda la salida con `e()`.
+Trabaja en `/var/www/php/practica4`. En todos los ejercicios comprueba los datos en PHP y muestra los textos del usuario con `htmlspecialchars`.
 
-1. Escribe un script que muestre un formulario con un campo de texto y lo envíe con el método GET. El mismo script recibirá el dato y lo mostrará. Usa [$_GET](https://www.php.net/manual/es/reserved.variables.get.php) y [empty](https://www.php.net/manual/es/function.empty.php). Observa la URL tras enviar.
-2. Repite el ejercicio anterior con el método POST usando [$_POST](https://www.php.net/manual/es/reserved.variables.post.php). Observa la petición en la pestaña Red de las herramientas del navegador.
-3. Escribe un formulario que permita introducir un número y muestre su tabla de multiplicar. Valida que sea un entero entre 1 y 100 con `filter_input`.
-4. Escribe un formulario que permita elegir el número de monedas que se desean lanzar (de 1 a 20) y el tipo de moneda (dólar estadounidense, euro, yen japonés, libra esterlina y franco suizo), y muestre el resultado con imágenes de cara o cruz, con un comportamiento similar al de [random.org/coins](https://www.random.org/coins/). Usa un `<select>` y comprueba que la moneda recibida está en la lista de permitidas.
-5. Escribe un script que genere un array de temperaturas aleatorias entre 1 y 30, cuyo número de elementos se indique en un formulario, y muestre el listado ordenado de mayor a menor y de menor a mayor. Usa [sort](https://www.php.net/manual/es/function.sort.php) y [rsort](https://www.php.net/manual/es/function.rsort.php).
-6. Crea un formulario de contacto con nombre, correo, asunto (`select`), mensaje y la casilla «Acepto la política de privacidad». Valida todos los campos, muestra todos los errores juntos encima del formulario y, si todo es correcto, guarda el mensaje al final de un archivo `mensajes.txt` (fuera de la carpeta pública o protegido con `.htaccess`) con `file_put_contents(…, FILE_APPEND)` y aplica el patrón PRG para mostrar una página de agradecimiento.
-7. Escribe un script que mediante un formulario permita subir solo imágenes (JPG, PNG o WebP de hasta 2 MB), las guarde con un nombre aleatorio en `subidas/` y muestre una galería con todas las imágenes subidas. Consulta la documentación sobre [subida de ficheros](https://www.php.net/manual/es/features.file-upload.php). Comprueba que al intentar subir un archivo `.php` renombrado como `.jpg` el script lo rechaza.
-8. Escribe un formulario que pida una ciudad y muestre la previsión meteorológica usando la [API de OpenWeatherMap](https://openweathermap.org/api) (requiere registrarse para obtener una clave gratuita). Obtén los datos con `file_get_contents` y conviértelos con [json_decode](https://www.php.net/manual/es/function.json-decode.php). Gestiona con un mensaje amable el caso de que la ciudad no exista o la API no responda.
+1. Escribe un script que muestre un formulario con un campo de texto y lo envíe con el método GET. El mismo script recibirá el dato y lo mostrará. Observa la URL al enviar.
+2. Repite el ejercicio anterior con el método POST y comprueba que el dato ya no aparece en la URL.
+3. Escribe un formulario que pida un número y muestre su tabla de multiplicar. Comprueba que se ha escrito un número.
+4. Escribe un formulario que permita elegir el número de monedas que se desean lanzar (de 1 a 20) y el tipo de moneda (dólar estadounidense, euro, yen japonés, libra esterlina y franco suizo), y muestre el resultado con imágenes de cara o cruz, de forma parecida a [random.org/coins](https://www.random.org/coins/).
+5. Escribe un formulario que pida cuántas temperaturas generar, cree un array con ese número de valores aleatorios entre 1 y 30 y los muestre ordenados de mayor a menor y de menor a mayor.
+6. Crea un formulario de registro con nombre, correo, edad y la casilla «Acepto las condiciones». Muestra todos los errores encima del formulario y, si todo es correcto, un resumen de los datos introducidos.
+7. Escribe un script que mediante un formulario permita subir solo imágenes y las muestre después de subirlas. Consulta la documentación sobre [subida de ficheros](https://www.php.net/manual/es/features.file-upload.php).
 
 ## 13. Acceso a bases de datos
 
-Las aplicaciones web guardan sus datos en una base de datos. PHP dispone de dos extensiones para trabajar con MySQL y MariaDB:
+Para guardar datos de forma permanente (productos, usuarios, pedidos…) las aplicaciones usan una base de datos. Desde PHP nos conectaremos a MySQL con PDO (*PHP Data Objects*), una extensión que viene incluida en PHP.
 
-- **MySQLi** (*MySQL Improved*): específica de MySQL. Permite trabajar con funciones (estilo procedimental) o con objetos.
-- **PDO** (*PHP Data Objects*): una interfaz común para muchos sistemas gestores (MySQL, PostgreSQL, SQLite, SQL Server…). Si algún día cambias de base de datos, casi todo el código sirve. Gestiona los errores con excepciones y admite parámetros con nombre.
+### 13.1 Crear la base de datos
 
-Usaremos PDO, que es la opción recomendada por la mayoría de desarrolladores profesionales, y veremos también un ejemplo con MySQLi para que puedas reconocerlo.
-
-### 13.1 Crear la base de datos y su usuario
-
-Igual que hicimos para WordPress en la UD3, cada aplicación tiene su base de datos y su usuario, con permisos solo sobre ella:
+Igual que hicimos para WordPress en la UD3, creamos una base de datos y un usuario solo para nuestra aplicación:
 
 ```bash
 sudo mysql
@@ -1644,491 +1284,275 @@ sudo mysql
 ```sql
 CREATE DATABASE ud5 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'ud5user'@'localhost' IDENTIFIED BY 'Cambia_Esta_Clave_2026!';
-GRANT SELECT, INSERT, UPDATE, DELETE ON ud5.* TO 'ud5user'@'localhost';
+GRANT ALL PRIVILEGES ON ud5.* TO 'ud5user'@'localhost';
 FLUSH PRIVILEGES;
 
 USE ud5;
 
 CREATE TABLE productos (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
     descripcion TEXT,
     precio DECIMAL(10,2) NOT NULL,
-    stock INT UNSIGNED NOT NULL DEFAULT 0,
-    creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    stock INT NOT NULL DEFAULT 0
 );
 
 INSERT INTO productos (nombre, descripcion, precio, stock) VALUES
-('Disco SSD 1 TB', 'Unidad NVMe PCIe 4.0', 79.90, 15),
+('Disco SSD 1 TB', 'Unidad NVMe muy rápida', 79.90, 15),
 ('Memoria RAM 16 GB', 'DDR5 a 5600 MHz', 45.50, 30),
 ('Monitor 27"', 'Panel IPS 2560x1440', 229.00, 8),
-('Teclado mecánico', 'Interruptores rojos, distribución española', 59.99, 20);
+('Teclado mecánico', 'Distribución española', 59.99, 20);
 EXIT;
 ```
 
-Observa que el usuario solo tiene permisos para leer y modificar datos (`SELECT`, `INSERT`, `UPDATE`, `DELETE`), no para borrar tablas ni cambiar la estructura: es el principio de mínimo privilegio. Si alguien consiguiera ejecutar SQL a través de la aplicación, el daño sería menor.
+### 13.2 Conectar con la base de datos
 
-### 13.2 Separar la configuración
-
-Los datos de conexión no se escriben en cada página: van en un único archivo de configuración. Mejor aún si ese archivo está fuera de la carpeta pública, para que nunca pueda descargarse aunque Apache dejara de interpretar PHP por un error de configuración:
-
-```bash
-sudo mkdir -p /var/www/config
-sudo chown usuario:www-data /var/www/config
-sudo chmod 2750 /var/www/config
-```
-
-Como en la carpeta del sitio, el bit `2` hace que los archivos que crees dentro pertenezcan al grupo `www-data`, de modo que Apache pueda leerlos. Tras crear el archivo de configuración, quita el permiso de lectura al resto de usuarios del sistema con `chmod 640 /var/www/config/ud5.php`.
-
-`/var/www/config/ud5.php`:
+Escribimos la conexión en un archivo, `conexion.php`, y lo incluimos en todas las páginas que la necesiten:
 
 ```php
 <?php
-return [
-    'db_host' => 'localhost',
-    'db_name' => 'ud5',
-    'db_user' => 'ud5user',
-    'db_pass' => 'Cambia_Esta_Clave_2026!',
-];
-```
-
-Este archivo no debe subirse nunca a un repositorio público como GitHub. Si usas Git, añádelo a `.gitignore` y comparte en su lugar una copia de ejemplo sin contraseñas.
-
-### 13.3 Conectar con PDO
-
-Creamos una función que abre la conexión una sola vez y la reutiliza. La guardamos en `/var/www/php/practica5/bd.php`:
-
-```php
-<?php
-declare(strict_types=1);
-
-function conectar(): PDO
-{
-    static $pdo = null;          // se conserva entre llamadas: una sola conexión
-    if ($pdo !== null) {
-        return $pdo;
-    }
-
-    $config = require '/var/www/config/ud5.php';
-    $dsn = "mysql:host={$config['db_host']};dbname={$config['db_name']};charset=utf8mb4";
-
-    try {
-        $pdo = new PDO($dsn, $config['db_user'], $config['db_pass'], [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,  // errores como excepciones
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,        // filas como arrays asociativos
-            PDO::ATTR_EMULATE_PREPARES   => false,                   // sentencias preparadas reales
-        ]);
-    } catch (PDOException $e) {
-        error_log('Error de conexión: ' . $e->getMessage());
-        http_response_code(500);
-        exit('Error de conexión con la base de datos.');
-    }
-
-    return $pdo;
+try {
+    $conexion = new PDO(
+        "mysql:host=localhost;dbname=ud5;charset=utf8mb4",
+        "ud5user",
+        "Cambia_Esta_Clave_2026!"
+    );
+    $conexion->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    error_log($e->getMessage());
+    die("Error de conexión con la base de datos.");
 }
 ```
 
-El DSN (*Data Source Name*) indica el tipo de base de datos, el servidor, el nombre de la base de datos y la codificación. Usa siempre `utf8mb4`, que admite todos los caracteres, incluidos los emojis.
+- **`new PDO(…)`:** abre la conexión. Recibe el servidor, la base de datos, el usuario y la contraseña.
+- **`setAttribute(…)`:** hace que los errores de la base de datos se lancen como excepciones (apartado 11.4).
+- **`die()`:** muestra un mensaje y detiene el script.
 
-### 13.4 La inyección SQL
+> Este archivo contiene la contraseña de la base de datos. Nunca lo compartas ni lo subas a un repositorio público. En un servidor real se guarda fuera de la carpeta pública de la web.
 
-Imagina que buscas productos concatenando lo que escribe el usuario dentro de la consulta:
+### 13.3 Consultar datos
+
+Para una consulta sin datos del usuario basta con `query()`. `fetchAll()` devuelve todas las filas en un array, y cada fila es un array asociativo con los nombres de las columnas:
+
+```php
+<?php
+require 'conexion.php';
+
+$consulta = $conexion->query("SELECT * FROM productos");
+$productos = $consulta->fetchAll(PDO::FETCH_ASSOC);
+
+echo "<table border='1'>";
+echo "<tr><th>Nombre</th><th>Precio</th></tr>";
+foreach ($productos as $producto) {
+    echo "<tr>";
+    echo "<td>" . htmlspecialchars($producto['nombre']) . "</td>";
+    echo "<td>" . $producto['precio'] . " €</td>";
+    echo "</tr>";
+}
+echo "</table>";
+```
+
+### 13.4 Consultas con datos del usuario: sentencias preparadas
+
+Cuando la consulta lleva datos que escribe el usuario, nunca se deben pegar directamente en el SQL:
 
 ```php
 // ¡NUNCA HAGAS ESTO!
-$sql = "SELECT * FROM productos WHERE nombre = '" . $_GET['nombre'] . "'";
+$sql = "SELECT * FROM usuarios WHERE email = '" . $_POST['email'] . "'";
 ```
 
-Si el usuario escribe `' OR '1'='1`, la consulta queda así:
+Un usuario malintencionado podría escribir un texto con código SQL y cambiar la consulta, por ejemplo para entrar sin contraseña o borrar datos. Este ataque se llama inyección SQL.
 
-```sql
-SELECT * FROM productos WHERE nombre = '' OR '1'='1'
-```
-
-La condición siempre es verdadera y la consulta devuelve todos los productos. Con un formulario de login, el mismo truco permitiría entrar sin contraseña; con otras variantes se pueden leer tablas enteras o borrar datos. Es la inyección SQL, uno de los ataques más antiguos y todavía de los más frecuentes (puedes ver la famosa tira cómica en [bobby-tables.com](https://bobby-tables.com/)).
-
-La solución son las sentencias preparadas: la consulta se envía a la base de datos con marcadores (`?` o `:nombre`) y los datos se envían aparte. La base de datos nunca confunde los datos con el código SQL, escriba lo que escriba el usuario.
-
-### 13.5 Consultas con PDO
-
-**Consultar varias filas.** Si la consulta no lleva datos externos, basta con `query()`:
+La solución son las sentencias preparadas: en la consulta se pone una interrogación `?` en el lugar de cada dato, y los datos se pasan aparte con `execute()`. Así la base de datos nunca los confunde con código SQL:
 
 ```php
 <?php
-require_once __DIR__ . '/bd.php';
+require 'conexion.php';
 
-$productos = conectar()->query('SELECT id, nombre, precio FROM productos ORDER BY nombre')->fetchAll();
+$id = $_GET['id'];
 
-foreach ($productos as $p) {
-    echo e($p['nombre']), ': ', $p['precio'], ' €<br>';
+$consulta = $conexion->prepare("SELECT * FROM productos WHERE id = ?");
+$consulta->execute([$id]);
+$producto = $consulta->fetch(PDO::FETCH_ASSOC);   // una sola fila
+
+if ($producto) {
+    echo "<h1>" . htmlspecialchars($producto['nombre']) . "</h1>";
+    echo "<p>" . htmlspecialchars($producto['descripcion']) . "</p>";
+    echo "<p>Precio: " . $producto['precio'] . " €</p>";
+} else {
+    echo "Producto no encontrado.";
 }
 ```
 
-**Consultar con parámetros.** Siempre con `prepare()` y `execute()`:
+Para buscar textos que contengan una palabra se usa `LIKE` con `%`:
 
 ```php
 <?php
-$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-
-$stmt = conectar()->prepare('SELECT * FROM productos WHERE id = :id');
-$stmt->execute(['id' => $id]);
-$producto = $stmt->fetch();      // una fila o false si no existe
-
-if (!$producto) {
-    http_response_code(404);
-    exit('Producto no encontrado.');
-}
+$consulta = $conexion->prepare("SELECT * FROM productos WHERE nombre LIKE ?");
+$consulta->execute(["%" . $_GET['buscar'] . "%"]);
+$resultados = $consulta->fetchAll(PDO::FETCH_ASSOC);
 ```
 
-**Buscar con `LIKE`.** Los comodines `%` van en el dato, no en la consulta:
+### 13.5 Insertar, modificar y borrar
+
+Se hace igual, con `prepare()` y `execute()`:
 
 ```php
 <?php
-$texto = trim($_GET['q'] ?? '');
-$stmt = conectar()->prepare('SELECT * FROM productos WHERE nombre LIKE :texto');
-$stmt->execute(['texto' => "%$texto%"]);
-$resultados = $stmt->fetchAll();
-```
-
-**Insertar, modificar y borrar:**
-
-```php
-<?php
-$pdo = conectar();
+require 'conexion.php';
 
 // Insertar
-$stmt = $pdo->prepare('INSERT INTO productos (nombre, descripcion, precio, stock)
-                       VALUES (:nombre, :descripcion, :precio, :stock)');
-$stmt->execute([
-    'nombre'      => $nombre,
-    'descripcion' => $descripcion,
-    'precio'      => $precio,
-    'stock'       => $stock,
-]);
-$nuevo_id = $pdo->lastInsertId();
+$consulta = $conexion->prepare("INSERT INTO productos (nombre, precio, stock) VALUES (?, ?, ?)");
+$consulta->execute([$nombre, $precio, $stock]);
 
 // Modificar
-$stmt = $pdo->prepare('UPDATE productos SET precio = :precio WHERE id = :id');
-$stmt->execute(['precio' => $precio, 'id' => $id]);
-echo $stmt->rowCount(), ' fila(s) modificada(s)';
+$consulta = $conexion->prepare("UPDATE productos SET precio = ? WHERE id = ?");
+$consulta->execute([$precio, $id]);
 
 // Borrar
-$stmt = $pdo->prepare('DELETE FROM productos WHERE id = :id');
-$stmt->execute(['id' => $id]);
+$consulta = $conexion->prepare("DELETE FROM productos WHERE id = ?");
+$consulta->execute([$id]);
 ```
 
 | Método | Para qué sirve |
 | --- | --- |
-| `$pdo->query($sql)` | Ejecutar una consulta sin datos externos |
-| `$pdo->prepare($sql)` | Preparar una consulta con marcadores |
-| `$stmt->execute($datos)` | Ejecutarla con los valores de los marcadores |
-| `$stmt->fetch()` | Obtener la siguiente fila (o `false`) |
-| `$stmt->fetchAll()` | Obtener todas las filas en un array |
-| `$stmt->fetchColumn()` | Obtener el valor de la primera columna (útil con `COUNT(*)`) |
-| `$stmt->rowCount()` | Filas afectadas por un `INSERT`, `UPDATE` o `DELETE` |
-| `$pdo->lastInsertId()` | ID generado por el último `INSERT` |
-| `$pdo->beginTransaction()`, `commit()`, `rollBack()` | Transacciones: varias operaciones que se hacen todas o ninguna |
+| `query($sql)` | Ejecutar una consulta sin datos del usuario |
+| `prepare($sql)` | Preparar una consulta con `?` |
+| `execute([...])` | Ejecutarla con los datos |
+| `fetch(PDO::FETCH_ASSOC)` | Obtener una fila |
+| `fetchAll(PDO::FETCH_ASSOC)` | Obtener todas las filas |
+| `lastInsertId()` | Obtener el `id` del último registro insertado |
 
-> MySQL devuelve las columnas `DECIMAL` como cadenas (`"79.90"`) para no perder precisión. Las operaciones aritméticas funcionan igual, pero si pasas el valor a una función que declara un parámetro `float` en un archivo con `declare(strict_types=1)`, PHP lanzará un `TypeError`. Conviértelo antes: `formatear_precio((float) $p['precio'])`.
+### Práctica 5: gestión de productos
 
-### 13.6 Transacciones
+Desarrolla en `/var/www/php/practica5` una pequeña aplicación para gestionar la tabla `productos`:
 
-Cuando varias operaciones deben hacerse juntas, como registrar un pedido y sus líneas y descontar el stock, se agrupan en una transacción. Si algo falla, `rollBack()` deshace todo lo hecho desde `beginTransaction()`:
+1. **`conexion.php`:** la conexión a la base de datos del apartado 13.2.
+2. **`index.php`:** muestra todos los productos en una tabla, con un enlace a su ficha.
+3. **`producto.php?id=…`:** muestra todos los datos de un producto. Si no existe, muestra un mensaje.
+4. **Buscador:** añade en `index.php` un formulario GET para buscar productos por nombre.
+5. **`nuevo.php`:** formulario para añadir un producto. Comprueba que el nombre no esté vacío y que el precio y el stock sean números. Después de guardarlo, redirige a `index.php`.
+6. **Borrar:** añade en cada fila del listado un botón que borre el producto. Usa un pequeño formulario con `method="post"` que envíe el `id` a `borrar.php`.
+7. **Opcional:** `editar.php?id=…`, un formulario relleno con los datos del producto que permita modificarlos.
 
-```php
-<?php
-$pdo = conectar();
-try {
-    $pdo->beginTransaction();
-    $pdo->prepare('INSERT INTO pedidos (usuario_id, total) VALUES (?, ?)')
-        ->execute([$usuario_id, $total]);
-    $pedido_id = $pdo->lastInsertId();
-    // ... insertar las líneas del pedido y actualizar el stock ...
-    $pdo->commit();
-} catch (Throwable $e) {
-    $pdo->rollBack();
-    error_log($e->getMessage());
-    exit('No se pudo completar el pedido.');
-}
-```
-
-Las tablas deben usar el motor InnoDB, que es el predeterminado en MySQL 8.
-
-### 13.7 El mismo ejemplo con MySQLi
-
-Para que reconozcas este estilo, que encontrarás en muchos tutoriales y aplicaciones antiguas:
-
-```php
-<?php
-$conexion = new mysqli('localhost', 'ud5user', 'Cambia_Esta_Clave_2026!', 'ud5');
-$conexion->set_charset('utf8mb4');
-
-$stmt = $conexion->prepare('SELECT nombre, precio FROM productos WHERE id = ?');
-$stmt->bind_param('i', $id);     // "i": entero; "s": cadena; "d": decimal
-$stmt->execute();
-$resultado = $stmt->get_result();
-
-while ($fila = $resultado->fetch_assoc()) {
-    echo e($fila['nombre']), ': ', $fila['precio'], ' €<br>';
-}
-$conexion->close();
-```
-
-### Práctica 5: CRUD de productos
-
-Un CRUD (*Create, Read, Update, Delete*) es la aplicación básica que permite crear, consultar, modificar y borrar los registros de una tabla. Desarrolla en `/var/www/php/practica5` un CRUD sobre la tabla `productos` de la base de datos `ud5`:
-
-```text
-practica5/
-├── bd.php            conexión (apartado 13.3)
-├── funciones.php     e(), formatear_precio()…
-├── includes/
-│   ├── cabecera.php
-│   └── pie.php
-├── index.php         listado de productos (Read)
-├── ver.php           ficha de un producto: ver.php?id=3
-├── nuevo.php         formulario de alta (Create)
-├── editar.php        formulario de edición: editar.php?id=3 (Update)
-└── borrar.php        borrado (Delete), recibe el id por POST
-```
-
-1. **Consulta:** `index.php` muestra todos los productos en una tabla, con enlaces a Ver, Editar y Borrar en cada fila. Añade un buscador por nombre (formulario GET) y la posibilidad de ordenar por nombre o por precio haciendo clic en la cabecera de la columna. Valida el campo de ordenación contra una lista blanca: los nombres de columna no se pueden pasar como parámetro de una sentencia preparada.
-2. **Ficha:** `ver.php?id=…` muestra todos los datos de un producto. Si el `id` no es un entero o no existe, responde con un código 404 y un mensaje.
-3. **Inserción:** `nuevo.php` muestra un formulario con validación (nombre obligatorio y de hasta 100 caracteres, precio decimal mayor que 0, stock entero mayor o igual que 0). Al guardar, redirige al listado con el patrón PRG.
-4. **Edición:** `editar.php?id=…` muestra el formulario relleno con los datos actuales y los actualiza al enviarlo.
-5. **Borrado:** cada fila del listado tiene un pequeño formulario POST con un botón Borrar que envía el `id` a `borrar.php` y pide confirmación con `onclick="return confirm('¿Seguro?')"`. Nunca borres mediante un enlace GET (`borrar.php?id=3`): los navegadores, los buscadores o las herramientas de previsualización pueden seguir los enlaces sin que nadie haga clic.
-6. **Imagen:** añade a la tabla la columna `imagen VARCHAR(255)` y permite subir una imagen al crear o editar un producto, reutilizando el código seguro del apartado 12.6. El listado mostrará una miniatura.
-7. **Prueba de seguridad:** intenta una inyección SQL en el buscador (`' OR '1'='1`) y un XSS creando un producto llamado `<script>alert('XSS')</script>`. Documenta con capturas que ninguno de los dos ataques funciona y explica por qué.
-
-Como referencia, puedes consultar los ejemplos de José Juan Sánchez: [CRUD en PHP y MySQL](https://github.com/josejuansanchez/iaw-practica-lamp-docker) y [CRUD con sistema de login](https://github.com/josejuansanchez/iaw-practica-lamp-login-docker).
+Como referencia, puedes consultar el [ejemplo de CRUD en PHP y MySQL](https://github.com/josejuansanchez/iaw-practica-lamp-docker) de José Juan Sánchez.
 
 ## 14. Sesiones
 
-### 14.1 HTTP no tiene memoria
+### 14.1 ¿Para qué sirven?
 
-HTTP es un protocolo sin estado: cada petición es independiente y el servidor no sabe si dos peticiones vienen de la misma persona. Sin embargo, una tienda necesita recordar qué hay en el carrito y una intranet, quién ha iniciado sesión. Para mantener ese estado entre peticiones se usan las cookies y las sesiones.
+HTTP no tiene memoria: cada vez que el navegador pide una página, el servidor no sabe si es la misma persona que pidió la anterior. Sin embargo, una tienda necesita recordar qué hay en el carrito, y una intranet, quién ha iniciado sesión. Para eso se usan las sesiones.
 
-### 14.2 Cookies
-
-Una cookie es un pequeño dato que el servidor pide al navegador que guarde y que el navegador devuelve en cada petición posterior a ese sitio. Se crea con `setcookie()`, siempre antes de enviar cualquier salida, y se lee en `$_COOKIE`:
-
-```php
-<?php
-// Guardar la preferencia de tema durante 30 días
-if (isset($_GET['tema']) && in_array($_GET['tema'], ['claro', 'oscuro'], true)) {
-    setcookie('tema', $_GET['tema'], [
-        'expires'  => time() + 30 * 24 * 60 * 60,
-        'path'     => '/',
-        'httponly' => true,      // JavaScript no puede leerla
-        'samesite' => 'Lax',     // no se envía en peticiones POST desde otros sitios
-    ]);
-    header('Location: ' . $_SERVER['SCRIPT_NAME']);
-    exit;
-}
-
-$tema = $_COOKIE['tema'] ?? 'claro';
-?>
-<body class="<?= e($tema) ?>">
-    <a href="?tema=claro">Tema claro</a> | <a href="?tema=oscuro">Tema oscuro</a>
-</body>
-```
-
-Para borrar una cookie se vuelve a enviar con una fecha de caducidad pasada: `setcookie('tema', '', time() - 3600, '/');`.
-
-Las cookies se guardan en el equipo del usuario, que puede verlas y modificarlas (pestaña Aplicación o Almacenamiento de las herramientas del navegador). Sirven para preferencias sin importancia, nunca para guardar datos de los que dependa la seguridad, como el rol del usuario o el precio de un producto.
-
-### 14.3 Cómo funcionan las sesiones
-
-Una sesión guarda los datos en el servidor. Al navegador solo se le entrega un identificador aleatorio, el ID de sesión, en una cookie llamada `PHPSESSID`. En cada petición, PHP usa ese identificador para recuperar los datos de ese usuario.
+Una sesión guarda datos en el servidor asociados a cada visitante. El navegador solo guarda un identificador en una cookie (`PHPSESSID`), que envía en cada petición para que PHP sepa qué datos son los suyos.
 
 ```mermaid
 sequenceDiagram
     participant N as Navegador
-    participant P as PHP
-    participant F as Almacén de sesiones<br/>(/var/lib/php/sessions)
-    N->>P: GET /index.php (sin cookie)
-    P->>F: crea sess_a1b2c3… vacío
-    P-->>N: Set-Cookie: PHPSESSID=a1b2c3…
-    N->>P: GET /carrito.php<br/>Cookie: PHPSESSID=a1b2c3…
-    P->>F: lee sess_a1b2c3…
-    F-->>P: $_SESSION = ['carrito' => …]
-    P-->>N: HTML con el carrito
+    participant S as Servidor PHP
+    N->>S: Primera visita
+    S-->>N: Página + cookie PHPSESSID=a1b2c3
+    N->>S: Siguiente página (envía PHPSESSID=a1b2c3)
+    Note over S: Recupera los datos de la sesión a1b2c3
+    S-->>N: Página con los datos del usuario
+```
+
+### 14.2 Usar sesiones
+
+- **`session_start()`:** inicia la sesión. Hay que llamarla al principio de cada página que use sesiones, antes de cualquier HTML.
+- **`$_SESSION`:** array donde se guardan y se leen los datos de la sesión.
+- **`session_destroy()`:** borra la sesión, por ejemplo al cerrar sesión.
+
+Ejemplo: un contador de visitas.
+
+```php
+<?php
+session_start();
+
+if (isset($_SESSION['visitas'])) {
+    $_SESSION['visitas']++;
+} else {
+    $_SESSION['visitas'] = 1;
+}
+
+echo "Has visitado esta página " . $_SESSION['visitas'] . " veces.";
+```
+
+Recarga la página varias veces y verás cómo sube el contador. Si abres la página en otro navegador, el contador empieza de nuevo, porque es otra sesión.
+
+### 14.3 Ejemplo: guardar el nombre del usuario
+
+`inicio.php`:
+
+```php
+<?php
+session_start();
+
+if (isset($_POST['nombre'])) {
+    $_SESSION['nombre'] = $_POST['nombre'];
+}
+?>
+<form method="post">
+    Nombre: <input type="text" name="nombre">
+    <button type="submit">Guardar</button>
+</form>
+<a href="otra.php">Ir a otra página</a>
+```
+
+`otra.php`:
+
+```php
+<?php
+session_start();
+
+if (isset($_SESSION['nombre'])) {
+    echo "Hola de nuevo, " . htmlspecialchars($_SESSION['nombre']);
+} else {
+    echo "No sé quién eres.";
+}
+```
+
+### 14.4 Cookies
+
+Una cookie es un dato que se guarda en el navegador del usuario. Se crea con `setcookie()` y se lee con `$_COOKIE`:
+
+```php
+<?php
+// Guardar el idioma preferido durante 30 días
+setcookie("idioma", "es", time() + 30 * 24 * 60 * 60);
+
+if (isset($_COOKIE['idioma'])) {
+    echo "Tu idioma es: " . htmlspecialchars($_COOKIE['idioma']);
+}
 ```
 
 | | Cookies | Sesiones |
 | --- | --- | --- |
 | Dónde se guardan los datos | En el navegador | En el servidor |
-| Quién puede modificarlos | El usuario | Solo el código PHP |
-| Tamaño | Unos 4 KB por cookie | Sin límite práctico |
-| Duración | La que se indique en `expires` | Hasta cerrar el navegador o caducar por inactividad |
-| Uso típico | Preferencias, recordar el idioma | Usuario conectado, carrito, mensajes entre páginas |
+| ¿Puede el usuario modificarlos? | Sí | No |
+| Uso típico | Preferencias: idioma, tema | Usuario conectado, carrito de la compra |
 
-Puedes ver los ficheros de sesión en la VM con `sudo ls -l /var/lib/php/sessions/`. Ubuntu los borra periódicamente con una tarea programada.
-
-### 14.4 Trabajar con sesiones
-
-```php
-<?php
-session_start();                     // siempre al principio, antes de cualquier salida
-
-$_SESSION['visitas'] = ($_SESSION['visitas'] ?? 0) + 1;    // escribir
-echo "Has visitado esta página {$_SESSION['visitas']} veces";  // leer
-
-unset($_SESSION['visitas']);         // borrar un dato concreto
-```
-
-| Función | Para qué sirve |
-| --- | --- |
-| `session_start()` | Inicia la sesión o recupera la existente. Debe llamarse en cada página que use `$_SESSION` |
-| `session_regenerate_id(true)` | Cambia el ID de sesión y borra el anterior. Se usa al iniciar sesión |
-| `session_destroy()` | Destruye los datos de la sesión en el servidor |
-| `session_set_cookie_params([...])` | Configura la cookie de sesión (antes de `session_start`) |
-| `session_status()` | Indica si la sesión ya está iniciada (`PHP_SESSION_ACTIVE`) |
-
-### 14.5 Ejemplo: carrito de la compra
-
-```php
-<?php
-// carrito.php
-declare(strict_types=1);
-session_start();
-require_once __DIR__ . '/bd.php';
-require_once __DIR__ . '/funciones.php';
-
-$_SESSION['carrito'] ??= [];        // [id_producto => cantidad]
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-    $accion = $_POST['accion'] ?? '';
-
-    if ($id && $accion === 'añadir') {
-        $_SESSION['carrito'][$id] = ($_SESSION['carrito'][$id] ?? 0) + 1;
-    } elseif ($id && $accion === 'quitar') {
-        unset($_SESSION['carrito'][$id]);
-    } elseif ($accion === 'vaciar') {
-        $_SESSION['carrito'] = [];
-    }
-    header('Location: carrito.php');
-    exit;
-}
-
-// Los precios se leen SIEMPRE de la base de datos, nunca de la sesión ni del formulario
-$lineas = [];
-$total = 0;
-if ($_SESSION['carrito']) {
-    $ids = array_keys($_SESSION['carrito']);
-    $marcadores = implode(',', array_fill(0, count($ids), '?'));
-    $stmt = conectar()->prepare("SELECT id, nombre, precio FROM productos WHERE id IN ($marcadores)");
-    $stmt->execute($ids);
-    foreach ($stmt as $p) {
-        $cantidad = $_SESSION['carrito'][$p['id']];
-        $subtotal = $p['precio'] * $cantidad;
-        $total += $subtotal;
-        $lineas[] = $p + ['cantidad' => $cantidad, 'subtotal' => $subtotal];
-    }
-}
-```
-
-En el carrito solo se guardan identificadores y cantidades. El precio se consulta en la base de datos en el momento de mostrarlo o de confirmar el pedido: si se guardara en un campo oculto del formulario, cualquiera podría comprar un monitor por un céntimo.
-
-### 14.6 Mensajes flash
-
-Un mensaje flash es un aviso que se guarda en la sesión para mostrarlo una sola vez en la siguiente página, algo muy útil junto con el patrón PRG («Producto guardado correctamente»):
-
-```php
-<?php
-function flash(string $mensaje): void
-{
-    $_SESSION['flash'][] = $mensaje;
-}
-
-function mostrar_flash(): void
-{
-    foreach ($_SESSION['flash'] ?? [] as $mensaje) {
-        echo '<p class="aviso">' . e($mensaje) . '</p>';
-    }
-    unset($_SESSION['flash']);
-}
-```
-
-### 14.7 Seguridad de las sesiones
-
-Quien conozca el ID de sesión de otra persona puede hacerse pasar por ella: basta con poner esa cookie en su navegador. Este ataque se llama secuestro de sesión (*session hijacking*). Para dificultarlo:
-
-- **Usar HTTPS** en todo el sitio y marcar la cookie como `secure`, para que no viaje en claro.
-- **Marcar la cookie como `httponly`**, para que un posible XSS no pueda leerla con JavaScript.
-- **Usar `samesite=Lax`** (o `Strict`), para que no se envíe en peticiones POST iniciadas desde otros sitios.
-- **Regenerar el ID al iniciar sesión** con `session_regenerate_id(true)`. Así se evita la fijación de sesión (*session fixation*): que un atacante consiga que la víctima use un ID que él ya conoce.
-- **Activar el modo estricto** (`session.use_strict_mode`), para que PHP rechace IDs de sesión que no haya creado él.
-- **Caducar las sesiones inactivas** al cabo de un tiempo razonable.
-
-Agrupamos todo en una función que usaremos en lugar de llamar directamente a `session_start()`:
-
-```php
-<?php
-function iniciar_sesion(): void
-{
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        return;
-    }
-    ini_set('session.use_strict_mode', '1');
-    session_set_cookie_params([
-        'lifetime' => 0,                                  // hasta cerrar el navegador
-        'path'     => '/',
-        'secure'   => !empty($_SERVER['HTTPS']),          // solo por HTTPS si lo hay
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    session_start();
-
-    // Cerrar la sesión tras 30 minutos de inactividad
-    $limite = 30 * 60;
-    if (isset($_SESSION['ultimo_acceso']) && time() - $_SESSION['ultimo_acceso'] > $limite) {
-        $_SESSION = [];
-        session_regenerate_id(true);
-    }
-    $_SESSION['ultimo_acceso'] = time();
-}
-```
+Como el usuario puede modificar las cookies, nunca se guarda en ellas nada importante, como si el usuario es administrador.
 
 ## 15. Autenticación de usuarios
 
-Autenticar es comprobar que alguien es quien dice ser. En una aplicación web lo habitual es pedir un identificador (nombre de usuario o correo) y una contraseña, compararlos con los guardados en la base de datos y, si coinciden, recordar en la sesión quién es.
+Autenticar es comprobar que alguien es quien dice ser. Lo habitual es pedir un correo (o nombre de usuario) y una contraseña, compararlos con los guardados en la base de datos y, si coinciden, guardar en la sesión quién es.
 
-```mermaid
-flowchart TD
-    A[Formulario de login<br/>correo + contraseña] -->|POST| B{¿Existe un usuario<br/>con ese correo?}
-    B -->|No| X[Mensaje genérico:<br/>«Correo o contraseña incorrectos»]
-    B -->|Sí| C{password_verify<br/>¿coincide la contraseña?}
-    C -->|No| X
-    C -->|Sí| D[session_regenerate_id]
-    D --> E["$_SESSION['usuario'] = id, nombre, rol"]
-    E --> F[Redirigir a la página privada]
-    X --> A
-```
+### 15.1 Guardar las contraseñas cifradas
 
-### 15.1 Guardar contraseñas de forma segura
+Las contraseñas nunca se guardan tal cual en la base de datos. Si alguien la robara, tendría las contraseñas de todos los usuarios. PHP tiene dos funciones para guardarlas de forma segura:
 
-Las contraseñas nunca se guardan en texto plano. Si alguien roba la base de datos (y ocurre con frecuencia, incluso a grandes empresas), tendría las contraseñas de todos los usuarios, que además suelen reutilizarlas en otros servicios.
-
-Tampoco basta con cifrarlas con funciones como `md5` o `sha1`: son tan rápidas que un ordenador corriente prueba miles de millones de contraseñas por segundo. Se usa un hash lento y con sal (un valor aleatorio distinto para cada usuario). PHP lo resuelve con dos funciones:
+- **`password_hash($clave, PASSWORD_DEFAULT)`:** convierte la contraseña en un código cifrado (hash) que no se puede descifrar. Se usa al registrar al usuario.
+- **`password_verify($clave, $hash)`:** comprueba si una contraseña corresponde a un hash. Se usa al iniciar sesión.
 
 ```php
 <?php
-// Al registrar: generar el hash
-$hash = password_hash('MiClave_Segura_2026', PASSWORD_DEFAULT);
-echo $hash;   // $2y$10$Q9w...  (60 caracteres o más, distinto cada vez)
+$hash = password_hash("MiClave123", PASSWORD_DEFAULT);
+echo $hash;   // $2y$10$Q9w...  (cambia cada vez)
 
-// Al iniciar sesión: comprobar la contraseña escrita con el hash guardado
-if (password_verify($clave_escrita, $hash_guardado)) {
-    echo 'Contraseña correcta';
+if (password_verify("MiClave123", $hash)) {
+    echo "Contraseña correcta";
 }
 ```
-
-- **`password_hash()`** genera la sal automáticamente y la guarda dentro del propio hash, junto con el algoritmo y su coste. Por eso dos usuarios con la misma contraseña tienen hashes distintos.
-- **`password_verify()`** extrae esos datos del hash y comprueba la contraseña.
-- **`PASSWORD_DEFAULT`** usa el algoritmo recomendado en cada versión de PHP (hoy bcrypt). Como puede cambiar, la columna debe ser `VARCHAR(255)`.
-- **`password_needs_rehash()`** indica si un hash se creó con un algoritmo o coste antiguo, para regenerarlo cuando el usuario inicie sesión.
 
 ### 15.2 La tabla de usuarios
 
@@ -2136,432 +1560,214 @@ if (password_verify($clave_escrita, $hash_guardado)) {
 USE ud5;
 
 CREATE TABLE usuarios (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
-    rol ENUM('cliente', 'admin') NOT NULL DEFAULT 'cliente',
-    activo BOOLEAN NOT NULL DEFAULT TRUE,
-    creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    rol VARCHAR(20) NOT NULL DEFAULT 'cliente'
 );
 ```
 
-El primer administrador se crea a mano. Genera el hash desde la terminal de la VM:
+La columna `rol` indica qué puede hacer cada usuario: `cliente` o `admin`.
 
-```bash
-php -r 'echo password_hash("Admin_Clave_2026!", PASSWORD_DEFAULT), PHP_EOL;'
-```
+### 15.3 Registro
 
-E insértalo con `sudo mysql` (pega el hash obtenido entre las comillas simples):
-
-```sql
-INSERT INTO ud5.usuarios (nombre, email, password, rol)
-VALUES ('Administración', 'admin@ejemplo.com', '$2y$10$...hash...', 'admin');
-```
-
-### 15.3 Funciones de autenticación
-
-Reunimos en `includes/auth.php` todo lo relacionado con la sesión, la autenticación y el control de accesos. Las funciones `requiere_login()` y `requiere_rol()` se explican en el apartado 16, y las de CSRF en el 16.4.
+`registro.php`:
 
 ```php
 <?php
-declare(strict_types=1);
-require_once __DIR__ . '/../bd.php';
-require_once __DIR__ . '/../funciones.php';   // e(), flash()…
+require 'conexion.php';
 
-// ... aquí va la función iniciar_sesion() del apartado 14.7 ...
+if (isset($_POST['registrar'])) {
+    $nombre = trim($_POST['nombre']);
+    $email = trim($_POST['email']);
+    $clave = $_POST['clave'];
 
-/** Devuelve el usuario conectado o null. */
-function usuario_actual(): ?array
-{
-    return $_SESSION['usuario'] ?? null;
-}
-
-/** Comprueba las credenciales e inicia la sesión. Devuelve true si son correctas. */
-function login(string $email, string $clave): bool
-{
-    $stmt = conectar()->prepare('SELECT id, nombre, password, rol FROM usuarios
-                                 WHERE email = :email AND activo = TRUE');
-    $stmt->execute(['email' => $email]);
-    $usuario = $stmt->fetch();
-
-    if (!$usuario || !password_verify($clave, $usuario['password'])) {
-        return false;
+    if (empty($nombre) || empty($email) || strlen($clave) < 8) {
+        echo "<p>Rellena todos los campos. La contraseña debe tener al menos 8 caracteres.</p>";
+    } else {
+        $hash = password_hash($clave, PASSWORD_DEFAULT);
+        try {
+            $consulta = $conexion->prepare("INSERT INTO usuarios (nombre, email, password) VALUES (?, ?, ?)");
+            $consulta->execute([$nombre, $email, $hash]);
+            echo "<p>Usuario registrado. Ya puedes <a href='login.php'>iniciar sesión</a>.</p>";
+        } catch (PDOException $e) {
+            echo "<p>No se ha podido registrar. Puede que ese correo ya esté en uso.</p>";
+        }
     }
-
-    if (password_needs_rehash($usuario['password'], PASSWORD_DEFAULT)) {
-        conectar()->prepare('UPDATE usuarios SET password = ? WHERE id = ?')
-            ->execute([password_hash($clave, PASSWORD_DEFAULT), $usuario['id']]);
-    }
-
-    session_regenerate_id(true);       // evita la fijación de sesión
-    $_SESSION['usuario'] = [
-        'id'     => $usuario['id'],
-        'nombre' => $usuario['nombre'],
-        'rol'    => $usuario['rol'],
-    ];
-    return true;
 }
-
-/** Cierra la sesión por completo. */
-function logout(): void
-{
-    $_SESSION = [];
-    $p = session_get_cookie_params();
-    setcookie(session_name(), '', time() - 3600, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
-    session_destroy();
-}
+?>
+<h1>Registro</h1>
+<form method="post">
+    <p>Nombre: <input type="text" name="nombre"></p>
+    <p>Correo: <input type="email" name="email"></p>
+    <p>Contraseña: <input type="password" name="clave"></p>
+    <button type="submit" name="registrar">Registrarse</button>
+</form>
 ```
 
-En la sesión se guardan el id, el nombre y el rol, nunca la contraseña ni su hash.
+Los usuarios que se registran son siempre clientes: el rol no se pide en el formulario. Para crear el primer administrador, regístrate normalmente y cambia tu rol desde MySQL:
 
-### 15.4 Página de login
+```sql
+UPDATE ud5.usuarios SET rol = 'admin' WHERE email = 'tu_correo@ejemplo.com';
+```
+
+### 15.4 Inicio de sesión
 
 `login.php`:
 
 ```php
 <?php
-declare(strict_types=1);
-require_once __DIR__ . '/includes/auth.php';
-require_once __DIR__ . '/funciones.php';
-iniciar_sesion();
+session_start();
+require 'conexion.php';
 
-$email = '';
-$error = '';
+$error = "";
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    comprobar_csrf();
-    $email = trim($_POST['email'] ?? '');
-    $clave = $_POST['clave'] ?? '';
+if (isset($_POST['entrar'])) {
+    $email = trim($_POST['email']);
+    $clave = $_POST['clave'];
 
-    if (login($email, $clave)) {
-        header('Location: ' . (usuario_actual()['rol'] === 'admin' ? 'admin/index.php' : 'index.php'));
+    // Buscar el usuario por su correo
+    $consulta = $conexion->prepare("SELECT * FROM usuarios WHERE email = ?");
+    $consulta->execute([$email]);
+    $usuario = $consulta->fetch(PDO::FETCH_ASSOC);
+
+    // Comprobar que existe y que la contraseña es correcta
+    if ($usuario && password_verify($clave, $usuario['password'])) {
+        session_regenerate_id(true);    // nuevo identificador de sesión, por seguridad
+        $_SESSION['id'] = $usuario['id'];
+        $_SESSION['nombre'] = $usuario['nombre'];
+        $_SESSION['rol'] = $usuario['rol'];
+        header("Location: privada.php");
         exit;
+    } else {
+        $error = "Correo o contraseña incorrectos.";
     }
-    $error = 'Correo o contraseña incorrectos.';
 }
-
-$titulo = 'Iniciar sesión';
-require __DIR__ . '/includes/cabecera.php';
 ?>
 <h1>Iniciar sesión</h1>
-<?php if ($error): ?><p class="error"><?= e($error) ?></p><?php endif; ?>
+<p style="color: red"><?= $error ?></p>
 <form method="post">
-    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-    <label for="email">Correo electrónico</label>
-    <input type="email" id="email" name="email" value="<?= e($email) ?>" required autocomplete="username">
-    <label for="clave">Contraseña</label>
-    <input type="password" id="clave" name="clave" required autocomplete="current-password">
-    <button type="submit">Entrar</button>
-</form>
-<p>¿No tienes cuenta? <a href="registro.php">Regístrate</a></p>
-<?php require __DIR__ . '/includes/pie.php'; ?>
-```
-
-El mensaje de error es el mismo tanto si el correo no existe como si la contraseña es incorrecta. Si dijéramos «Ese correo no está registrado», un atacante podría averiguar qué correos tienen cuenta (enumeración de usuarios). Por la misma razón, la contraseña nunca se vuelve a escribir en el formulario.
-
-### 15.5 Registro y cierre de sesión
-
-El registro valida los datos, comprueba que el correo no esté en uso y guarda el hash:
-
-```php
-<?php
-// Fragmento del procesamiento de registro.php
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $errores[] = 'El correo no es válido.';
-}
-if (mb_strlen($clave) < 8) {
-    $errores[] = 'La contraseña debe tener al menos 8 caracteres.';
-}
-if ($clave !== $clave2) {
-    $errores[] = 'Las contraseñas no coinciden.';
-}
-
-if (!$errores) {
-    try {
-        conectar()->prepare('INSERT INTO usuarios (nombre, email, password) VALUES (?, ?, ?)')
-            ->execute([$nombre, $email, password_hash($clave, PASSWORD_DEFAULT)]);
-        flash('Cuenta creada. Ya puedes iniciar sesión.');
-        header('Location: login.php');
-        exit;
-    } catch (PDOException $e) {
-        if ($e->errorInfo[1] === 1062) {          // clave duplicada: el correo ya existe
-            $errores[] = 'No se ha podido completar el registro con ese correo.';
-        } else {
-            throw $e;
-        }
-    }
-}
-```
-
-El registro nunca permite elegir el rol: todas las cuentas nuevas son de cliente (el valor por defecto de la tabla). Si el formulario tuviera un campo `rol`, aunque fuera oculto, cualquiera podría registrarse como administrador.
-
-Para cerrar la sesión se usa un formulario POST con token CSRF, no un simple enlace, por la misma razón que el borrado (apartado 13, práctica 5):
-
-```php
-<!-- En la cabecera, si hay usuario conectado -->
-<form method="post" action="logout.php">
-    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-    <button type="submit">Cerrar sesión</button>
+    <p>Correo: <input type="email" name="email"></p>
+    <p>Contraseña: <input type="password" name="clave"></p>
+    <button type="submit" name="entrar">Entrar</button>
 </form>
 ```
 
+Fíjate en tres detalles:
+
+- **Mismo mensaje de error:** se muestra igual si el correo no existe y si la contraseña es incorrecta. Así nadie puede averiguar qué correos están registrados.
+- **Datos de la sesión:** se guardan el id, el nombre y el rol, nunca la contraseña.
+- **`session_regenerate_id(true)`:** cambia el identificador de sesión al iniciar sesión, lo que dificulta que otra persona pueda usar la sesión del usuario.
+
+### 15.5 Cerrar sesión
+
+`logout.php`:
+
 ```php
 <?php
-// logout.php
-require_once __DIR__ . '/includes/auth.php';
-iniciar_sesion();
-comprobar_csrf();
-logout();
-header('Location: index.php');
+session_start();
+session_destroy();
+header("Location: login.php");
 exit;
 ```
-
-### 15.6 Protección frente a ataques de fuerza bruta
-
-Un atacante puede probar miles de contraseñas automáticamente. Algunas medidas:
-
-- **Exigir contraseñas robustas** (longitud mínima de 8 a 12 caracteres) y permitir contraseñas largas o frases.
-- **Limitar los intentos:** guardar en una tabla los intentos fallidos por correo y por IP y bloquear temporalmente tras, por ejemplo, 5 fallos en 15 minutos. Un contador guardado en la sesión no sirve, porque el atacante simplemente no envía la cookie.
-- **Bloquear a nivel de servidor** con herramientas como Fail2ban, que lee los registros y bloquea las IP abusivas en el cortafuegos.
-- **Añadir un segundo factor** (código por aplicación o correo) en las cuentas de administración, como hicimos en WordPress con WP 2FA.
-
-### 15.7 Alternativa: autenticación HTTP de Apache
-
-Para proteger rápidamente una carpeta completa, como una zona de pruebas o un phpMyAdmin, sin escribir código, Apache ofrece la autenticación HTTP básica. El navegador muestra su propia ventana de usuario y contraseña:
-
-```bash
-sudo apt install -y apache2-utils
-sudo htpasswd -c /etc/apache2/.htpasswd profesor     # -c solo la primera vez: crea el archivo
-```
-
-En el host virtual o en un `.htaccess` de la carpeta:
-
-```apache
-<Directory /var/www/php/privado>
-    AuthType Basic
-    AuthName "Zona restringida"
-    AuthUserFile /etc/apache2/.htpasswd
-    Require valid-user
-</Directory>
-```
-
-En PHP, el usuario autenticado aparece en `$_SERVER['PHP_AUTH_USER']` o `$_SERVER['REMOTE_USER']`. Es cómoda, pero las credenciales viajan en cada petición solo codificadas en Base64 (sin HTTPS se leen fácilmente), no hay forma sencilla de cerrar sesión y los usuarios no se gestionan desde la aplicación. Para una aplicación web real se usa la autenticación con formulario y sesiones.
 
 ## 16. Control de accesos
 
 ### 16.1 Autenticación y autorización
 
-- **Autenticación:** ¿quién eres? Se resuelve con el login.
-- **Autorización o control de accesos:** ¿qué puedes hacer? Se resuelve comprobando, en cada página y en cada acción, si el usuario conectado tiene permiso.
+- **Autenticación:** comprobar quién es el usuario (el login).
+- **Autorización o control de accesos:** comprobar qué puede hacer. Por ejemplo, un cliente puede ver sus datos, pero no puede entrar en el panel de administración.
 
-Un cliente autenticado puede ver su carrito, pero no debe poder entrar al panel de administración, ni ver los pedidos de otro cliente. Los permisos se organizan normalmente por roles, como vimos en WordPress (administrador, editor, autor…).
+### 16.2 Proteger una página
 
-| Recurso | Visitante | Cliente | Administrador |
-| --- | --- | --- | --- |
-| Catálogo y fichas de producto | Sí | Sí | Sí |
-| Carrito | Sí | Sí | Sí |
-| Confirmar un pedido | No (debe iniciar sesión) | Sí | Sí |
-| Ver sus propios pedidos | No | Sí | Sí |
-| Panel de administración | No | No | Sí |
-| Crear, editar y borrar productos | No | No | Sí |
-| Ver todos los pedidos | No | No | Sí |
+Al principio de cada página privada se comprueba si hay un usuario en la sesión. Si no lo hay, se le envía al login:
 
-### 16.2 Proteger las páginas
-
-Se añaden a `includes/auth.php` dos funciones que se llaman al principio de cada página protegida, antes de cualquier otra cosa:
+`privada.php`:
 
 ```php
 <?php
-/** Si no hay usuario conectado, lo envía al login. */
-function requiere_login(): array
-{
-    iniciar_sesion();
-    $usuario = usuario_actual();
-    if (!$usuario) {
-        flash('Debes iniciar sesión para acceder a esa página.');
-        header('Location: /practica6/login.php');
-        exit;
-    }
-    return $usuario;
-}
+session_start();
 
-/** Si el usuario no tiene el rol indicado, responde 403 Prohibido. */
-function requiere_rol(string $rol): array
-{
-    $usuario = requiere_login();
-    if ($usuario['rol'] !== $rol) {
-        http_response_code(403);
-        exit('<h1>403 - Acceso denegado</h1><p>No tienes permiso para ver esta página.</p>');
-    }
-    return $usuario;
+if (!isset($_SESSION['id'])) {
+    header("Location: login.php");
+    exit;
 }
+?>
+<h1>Zona privada</h1>
+<p>Hola, <?= htmlspecialchars($_SESSION['nombre']) ?>.</p>
+<a href="logout.php">Cerrar sesión</a>
 ```
 
-`admin/index.php`:
+El `exit` después de `header()` es imprescindible. Sin él, PHP seguiría ejecutando el resto de la página y enviando su contenido, aunque el navegador se vaya al login.
+
+### 16.3 Control de accesos por roles
+
+Para las páginas de administración, además de comprobar que hay sesión, se comprueba el rol:
+
+`admin.php`:
 
 ```php
 <?php
-declare(strict_types=1);
-require_once __DIR__ . '/../includes/auth.php';
-$usuario = requiere_rol('admin');     // primera línea útil de cada página del panel
+session_start();
 
-// ... a partir de aquí, solo llega un administrador ...
-```
-
-El `exit` tras `header()` es imprescindible. Sin él, el navegador obedece la redirección, pero PHP sigue ejecutando el resto de la página y enviando su contenido: un atacante que ignore la redirección (por ejemplo, con `curl`) vería el panel completo.
-
-| Código | Significado | Cuándo usarlo |
-| --- | --- | --- |
-| `302` + `Location` | Redirección | El visitante no ha iniciado sesión: se le envía al login |
-| `401 Unauthorized` | No autenticado | Lo usa la autenticación HTTP de Apache |
-| `403 Forbidden` | Autenticado, pero sin permiso | Un cliente intenta entrar al panel |
-| `404 Not Found` | No existe | También se usa para no revelar que existe un recurso ajeno |
-
-### 16.3 Comprobar la propiedad de los datos
-
-Proteger las páginas no basta: también hay que comprobar a quién pertenece cada dato. Si un cliente ve su pedido en `mi-pedido.php?id=15`, nada le impide cambiar la URL a `?id=16`. Si el código solo busca por `id`, verá el pedido de otra persona. Este fallo, llamado IDOR (*Insecure Direct Object Reference*), es muy común. La solución es filtrar siempre también por el usuario:
-
-```php
-<?php
-$usuario = requiere_login();
-$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-
-$stmt = conectar()->prepare('SELECT * FROM pedidos WHERE id = :id AND usuario_id = :usuario');
-$stmt->execute(['id' => $id, 'usuario' => $usuario['id']]);
-$pedido = $stmt->fetch();
-
-if (!$pedido) {
-    http_response_code(404);
-    exit('Pedido no encontrado.');
-}
-```
-
-Del mismo modo, ocultar el botón Borrar a los clientes no es control de accesos: es solo presentación. La página que procesa el borrado debe comprobar el rol por sí misma, porque cualquiera puede enviar la petición directamente.
-
-### 16.4 Falsificación de peticiones: CSRF
-
-Imagina que un administrador con la sesión abierta visita otra web que contiene, oculto, un formulario que se envía solo a `http://localhost:8082/practica6/admin/borrar.php` con `id=3`. El navegador adjunta la cookie de sesión y el producto se borra sin que el administrador lo sepa. Es un ataque CSRF (*Cross-Site Request Forgery*).
-
-`samesite=Lax` en la cookie de sesión ya bloquea la mayoría de estos casos, pero la defensa clásica, y la que debes aplicar siempre, es un token CSRF: un valor aleatorio guardado en la sesión que se incluye como campo oculto en cada formulario POST y se comprueba al recibirlo. Una web ajena no puede conocerlo.
-
-```php
-<?php
-// En includes/auth.php
-
-/** Devuelve el token CSRF de la sesión, creándolo si no existe. */
-function csrf_token(): string
-{
-    $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
-    return $_SESSION['csrf'];
+if (!isset($_SESSION['id'])) {
+    header("Location: login.php");
+    exit;
 }
 
-/** Detiene la ejecución si el token recibido no coincide. */
-function comprobar_csrf(): void
-{
-    $token = $_POST['csrf'] ?? '';
-    if (!is_string($token) || !hash_equals(csrf_token(), $token)) {
-        http_response_code(403);
-        exit('Petición no válida. Recarga la página e inténtalo de nuevo.');
-    }
+if ($_SESSION['rol'] != 'admin') {
+    echo "<h1>Acceso denegado</h1>";
+    echo "<p>No tienes permiso para ver esta página.</p>";
+    exit;
 }
+?>
+<h1>Panel de administración</h1>
+<p>Bienvenido, <?= htmlspecialchars($_SESSION['nombre']) ?>.</p>
 ```
 
-En cada formulario POST:
+Para no repetir estas comprobaciones en cada página, se pueden guardar en un archivo, por ejemplo `solo_admin.php`, e incluirlo en la primera línea de cada página del panel con `require 'solo_admin.php';`.
 
-```php
-<input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-```
+> Ocultar un enlace no protege una página: aunque el menú no muestre el enlace al panel, cualquiera puede escribir la dirección en el navegador. La comprobación tiene que estar en la propia página.
 
-Y al principio del procesamiento de cada POST: `comprobar_csrf();`. La función `hash_equals()` compara las cadenas en un tiempo constante, para no dar pistas a un atacante que mida cuánto tarda la comparación.
+### Práctica 6: usuarios y panel de administración
 
-### 16.5 Control de accesos en Apache
+Amplía la práctica 5 en una nueva carpeta `/var/www/php/practica6`:
 
-Además del control en PHP, conviene que Apache impida acceder a los archivos que no son páginas, como las funciones, los includes o las plantillas. Si alguien pide `includes/auth.php` directamente, PHP lo ejecutaría, y aunque no mostrara nada, no hay motivo para permitirlo. En un `.htaccess` dentro de `includes/`:
-
-```apache
-Require all denied
-```
-
-La solución más limpia es la que aplicamos con la configuración: dejar en la carpeta pública solo las páginas a las que se accede desde el navegador y colocar el resto fuera del `DocumentRoot`. Así lo hacen los frameworks como Laravel o Symfony, cuya carpeta pública solo contiene `index.php` y los recursos estáticos.
-
-### Práctica 6: registro, login y panel de administración
-
-Amplía la práctica 5 en una nueva carpeta `/var/www/php/practica6` para convertirla en una aplicación con usuarios:
-
-```text
-practica6/
-├── bd.php
-├── funciones.php            e(), formatear_precio(), flash(), mostrar_flash()
-├── includes/
-│   ├── .htaccess            Require all denied
-│   ├── auth.php             iniciar_sesion(), login(), logout(), requiere_login(), requiere_rol(), CSRF
-│   ├── cabecera.php         menú distinto según haya o no usuario conectado y su rol
-│   └── pie.php
-├── index.php                catálogo público
-├── producto.php             ficha pública
-├── registro.php
-├── login.php
-├── logout.php
-├── perfil.php               solo usuarios conectados
-└── admin/
-    ├── index.php            listado de productos con acciones (solo admin)
-    ├── nuevo.php
-    ├── editar.php
-    ├── borrar.php
-    └── usuarios.php         listado de usuarios y cambio de rol (solo admin)
-```
-
-1. **Tabla de usuarios:** crea la tabla `usuarios` del apartado 15.2 y un administrador inicial con su contraseña cifrada.
-2. **Registro:** formulario con nombre, correo, contraseña y repetición de la contraseña. Valida los datos, impide correos duplicados y guarda la contraseña con `password_hash`. Los usuarios nuevos son siempre clientes.
-3. **Login y logout:** inicio de sesión con mensaje de error genérico, regeneración del ID de sesión y redirección según el rol. Cierre de sesión mediante formulario POST.
-4. **Cabecera dinámica:** si no hay sesión, muestra Iniciar sesión y Registrarse; si la hay, muestra Hola, nombre, Mi perfil y Cerrar sesión; si el usuario es administrador, añade un enlace al panel.
-5. **Perfil:** `perfil.php` solo es accesible con sesión iniciada y permite cambiar la contraseña, pidiendo antes la actual.
-6. **Panel de administración:** mueve el CRUD de la práctica 5 a `admin/`, protegido con `requiere_rol('admin')`. Todos los formularios POST deben llevar token CSRF.
-7. **Gestión de usuarios:** `admin/usuarios.php` lista los usuarios y permite a un administrador cambiar el rol de otro usuario o desactivarlo. Un administrador no puede quitarse a sí mismo el rol.
-8. **Caducidad:** la sesión se cierra tras 30 minutos sin actividad.
-9. **Pruebas de seguridad:** documenta con capturas que:
-   - Un visitante que escribe `admin/index.php` en la URL es enviado al login.
-   - Un cliente que escribe esa URL recibe un error 403.
-   - Con `curl -i http://localhost:8082/practica6/admin/index.php`, la respuesta es una redirección sin el contenido del panel.
-   - Las contraseñas aparecen cifradas en la tabla `usuarios`.
-   - La cookie `PHPSESSID` tiene los atributos `HttpOnly` y `SameSite=Lax` (herramientas del navegador, pestaña Aplicación).
-   - El ID de sesión cambia después de iniciar sesión.
-   - Un formulario enviado sin token CSRF, o con uno incorrecto, es rechazado.
+1. **Tabla de usuarios:** crea la tabla `usuarios` del apartado 15.2.
+2. **Registro:** `registro.php` permite registrarse con nombre, correo y contraseña, guardada con `password_hash`.
+3. **Login y logout:** `login.php` y `logout.php`, como en los apartados 15.4 y 15.5.
+4. **Menú:** si no hay sesión, muestra los enlaces Iniciar sesión y Registrarse; si la hay, muestra Hola, nombre y Cerrar sesión; si el usuario es administrador, añade un enlace al panel.
+5. **Panel de administración:** mueve a una carpeta `admin/` las páginas para añadir y borrar productos de la práctica 5 y protégelas para que solo pueda entrar un administrador.
+6. **Comprobaciones:** documenta con capturas que:
+   - Un visitante sin sesión que escribe la dirección del panel es enviado al login.
+   - Un cliente que escribe la dirección del panel ve el mensaje de acceso denegado.
+   - Las contraseñas aparecen cifradas en la tabla `usuarios` (consúltalo con `SELECT * FROM usuarios;`).
 
 ## 17. Resumen de seguridad
 
-La seguridad no es un apartado final que se añade al terminar: se aplica en cada línea. Esta tabla resume las amenazas vistas en la unidad y cómo se defiende cada una:
-
-| Amenaza | Qué ocurre | Defensa |
-| --- | --- | --- |
-| XSS | Se inyecta HTML o JavaScript que se ejecuta en el navegador de otros | Escapar toda salida con `htmlspecialchars()` (nuestra `e()`) |
-| Inyección SQL | Se modifica la consulta SQL con datos manipulados | Sentencias preparadas; listas blancas para nombres de columnas |
-| CSRF | Otra web envía peticiones en nombre del usuario conectado | Token CSRF en cada formulario POST; cookies `SameSite` |
-| Secuestro y fijación de sesión | Alguien usa el ID de sesión de otro | HTTPS, cookies `HttpOnly` y `Secure`, `session_regenerate_id()` al iniciar sesión |
-| Robo de contraseñas | Se filtra la base de datos | `password_hash()` y `password_verify()`; nunca texto plano ni `md5` |
-| Fuerza bruta | Se prueban miles de contraseñas | Contraseñas robustas, límite de intentos, Fail2ban, doble factor |
-| Enumeración de usuarios | Se averigua qué cuentas existen | Mensajes de error genéricos |
-| Control de accesos roto e IDOR | Se accede a páginas o datos ajenos cambiando la URL | Comprobar sesión, rol y propiedad en el servidor, en cada página y acción |
-| Subida de ficheros maliciosos | Se sube y ejecuta un script en el servidor | Comprobar el tipo real, limitar tamaño, renombrar, desactivar PHP en la carpeta |
-| Manipulación de datos del cliente | Se cambian precios, roles o ids en formularios y cookies | No confiar en nada que venga del cliente; leer los datos importantes de la base de datos |
-| Fuga de información | Los errores muestran rutas, consultas o contraseñas | `display_errors = Off` en producción; registrar con `error_log` |
-| Credenciales expuestas | La contraseña de la base de datos acaba en un repositorio o es descargable | Configuración fuera de la carpeta pública y fuera del control de versiones |
-
-Para profundizar, la fundación OWASP publica periódicamente el [OWASP Top 10](https://owasp.org/Top10/es/), la lista de los riesgos de seguridad más importantes en aplicaciones web, y las [OWASP Cheat Sheets](https://cheatsheetseries.owasp.org/), guías prácticas para cada uno.
+| Riesgo | Cómo evitarlo |
+| --- | --- |
+| Que un usuario inyecte código HTML o JavaScript en la página (XSS) | Mostrar los datos del usuario con `htmlspecialchars()` |
+| Que un usuario cambie las consultas a la base de datos (inyección SQL) | Usar sentencias preparadas con `prepare()` y `execute()` |
+| Que se roben las contraseñas | Guardarlas con `password_hash()` y comprobarlas con `password_verify()` |
+| Que alguien entre en páginas privadas escribiendo la dirección | Comprobar la sesión y el rol al principio de cada página, con `exit` tras `header()` |
+| Que se suban archivos peligrosos | Comprobar la extensión y el tamaño, y cambiar el nombre del archivo |
+| Que los errores muestren información del servidor | Desactivar `display_errors` en producción |
+| Que se manipulen datos enviados desde el navegador | Comprobar siempre en PHP todo lo que llega de formularios, URL y cookies |
 
 ## 18. Proyecto final: tienda de componentes informáticos
 
 ### Descripción
 
-Una empresa de componentes informáticos te contrata para que desarrolles su tienda online. La aplicación debe permitir a los clientes comprar a través de la web los productos que oferta la empresa.
+Una empresa de componentes informáticos te contrata para que desarrolles una aplicación web que permita a sus clientes comprar los productos que oferta a través de la web.
 
-El sitio tendrá dos secciones bien diferenciadas: la sección de usuario, pública, y la sección de administración, privada. Desarrollarás la aplicación en PHP, sin frameworks, sobre la pila LAMP de tu máquina virtual, en un nuevo host virtual de Apache y con su propia base de datos.
+El sitio tendrá dos secciones bien diferenciadas: la sección de usuario y la sección de administración.
 
 #### Sección de usuario
 
 - Al entrar en el sitio se accede por defecto a la sección de usuario.
-- La página principal muestra un listado de los productos ofertados. De cada uno se muestra una imagen, el nombre, una breve descripción y el precio.
+- La página principal muestra un listado de los productos ofertados. De cada producto se muestra una imagen y una breve descripción.
 - Al seleccionar un producto se accede a una página con su ficha completa.
 - Desde la página principal se pueden buscar productos.
 - Los usuarios pueden ir añadiendo productos al carrito de la compra y, finalmente, decidir si realizan el pedido o lo cancelan.
@@ -2569,19 +1775,19 @@ El sitio tendrá dos secciones bien diferenciadas: la sección de usuario, públ
 #### Sección de administración
 
 - Para acceder al panel de administración hay que autenticarse, y solo los administradores tienen acceso.
-- Desde el panel se pueden crear, editar y borrar productos de la base de datos.
+- Desde el panel se pueden crear, editar y borrar productos.
 - Desde el panel se puede consultar el listado de los pedidos recibidos a través de la web.
 
 #### Prototipos
 
-Los siguientes prototipos son una primera aproximación y pueden estar incompletos: indican qué elementos podrían existir en cada página, no cómo deben quedar exactamente.
+Los siguientes prototipos son una primera aproximación: indican qué elementos podrían aparecer en cada página, no cómo deben quedar exactamente.
 
-Página principal de la sección de usuario:
+Página principal:
 
 ```text
 ┌──────────────────────────────────────────────────────────────────┐
 │  LOGO  Componentes PC     [ Buscar productos…    ] (Buscar)      │
-│        Inicio · Categorías ▾ · Mi cuenta · 🛒 Carrito (3)        │
+│        Inicio · Iniciar sesión · Carrito (3)                     │
 ├──────────────────────────────────────────────────────────────────┤
 │  ┌────────────┐   ┌────────────┐   ┌────────────┐                │
 │  │  [imagen]  │   │  [imagen]  │   │  [imagen]  │                │
@@ -2590,27 +1796,24 @@ Página principal de la sección de usuario:
 │  │  79,90 €   │   │  45,50 €   │   │ 229,00 €   │                │
 │  │ (Añadir)   │   │ (Añadir)   │   │ (Añadir)   │                │
 │  └────────────┘   └────────────┘   └────────────┘                │
-│                    « 1  2  3 »                                   │
-├──────────────────────────────────────────────────────────────────┤
-│  Aviso legal · Privacidad · Contacto                © 2026       │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-Página del carrito y realización de la compra:
+Carrito:
 
 ```text
 ┌──────────────────────────────────────────────────────────────────┐
 │  Tu carrito                                                      │
 │  Producto            Precio     Cantidad    Subtotal             │
-│  Disco SSD 1 TB      79,90 €    [ 2 ]       159,80 €   (Quitar)  │
-│  Monitor 27"        229,00 €    [ 1 ]       229,00 €   (Quitar)  │
+│  Disco SSD 1 TB      79,90 €       2        159,80 €   (Quitar)  │
+│  Monitor 27"        229,00 €       1        229,00 €   (Quitar)  │
 │                                     Total:  388,80 €             │
 │                                                                  │
-│  (Seguir comprando)   (Vaciar carrito)   (Realizar pedido)       │
+│  (Seguir comprando)   (Cancelar pedido)   (Realizar pedido)      │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-Página de acceso al panel de administración:
+Acceso al panel de administración:
 
 ```text
 ┌──────────────────────────────┐
@@ -2626,237 +1829,142 @@ Panel de control:
 ```text
 ┌───────────────┬──────────────────────────────────────────────────┐
 │ Panel         │  Productos                     (+ Nuevo producto)│
-│ · Productos   │  ID  Imagen  Nombre          Precio  Stock       │
-│ · Pedidos     │  1   [img]   Disco SSD 1 TB   79,90    15  ✎  🗑  │
-│ · Usuarios    │  2   [img]   RAM 16 GB        45,50    30  ✎  🗑  │
-│ · Ver tienda  │  3   [img]   Monitor 27"     229,00     8  ✎  🗑  │
-│ · Salir       │                                                  │
+│ · Productos   │  ID  Imagen  Nombre          Precio  Acciones    │
+│ · Pedidos     │  1   [img]   Disco SSD 1 TB   79,90  Editar Borrar│
+│ · Ver tienda  │  2   [img]   RAM 16 GB        45,50  Editar Borrar│
+│ · Salir       │  3   [img]   Monitor 27"     229,00  Editar Borrar│
 └───────────────┴──────────────────────────────────────────────────┘
 ```
 
-### Requisitos técnicos
-
-#### Parte obligatoria
-
-1. **Entorno:** un host virtual de Apache propio (por ejemplo, en el puerto `8083`, con su regla de reenvío en VirtualBox), con `display_errors` desactivado y un registro de errores propio. El código de configuración y las funciones quedan fuera de la carpeta pública o protegidos con `Require all denied`.
-2. **Base de datos:** una base de datos `tienda` con un usuario exclusivo con los permisos mínimos necesarios. Como mínimo, las tablas del esquema propuesto más abajo, con claves primarias, claves ajenas y datos de ejemplo (al menos 12 productos en 3 categorías).
-3. **Catálogo:** página principal con el listado de productos (imagen, nombre, descripción breve y precio), paginación de 6 o 9 productos por página y filtro por categoría.
-4. **Búsqueda:** buscador por nombre y descripción, por GET, con sentencias preparadas.
-5. **Ficha de producto:** página con todos los datos del producto y botón para añadir al carrito. Si el producto no existe, responde con un error 404.
-6. **Carrito:** guardado en la sesión. Permite añadir, cambiar cantidades, quitar productos y vaciarlo. Los precios y el total se calculan siempre con los datos de la base de datos.
-7. **Pedido:** para confirmar el pedido el cliente debe haber iniciado sesión. El pedido y sus líneas se guardan en una transacción que además descuenta el stock; si no hay stock suficiente, se cancela y se informa al cliente. Tras confirmarlo, se vacía el carrito y se muestra un resumen (patrón PRG).
-8. **Usuarios:** registro de clientes, inicio y cierre de sesión con contraseñas cifradas con `password_hash`, mensaje de error genérico, regeneración del ID de sesión y caducidad por inactividad.
-9. **Mis pedidos:** cada cliente puede ver el listado y el detalle de sus propios pedidos, y solo los suyos.
-10. **Panel de administración:** accesible solo para el rol `admin`. Permite crear, editar y borrar productos, incluida la subida segura de su imagen, y consultar el listado de pedidos con su detalle (cliente, fecha, líneas y total).
-11. **Seguridad:** escapado de toda la salida, sentencias preparadas en todas las consultas con datos externos, token CSRF en todos los formularios POST, comprobación de rol y de propiedad en el servidor y validación de todos los datos de entrada.
-12. **Presentación:** plantilla común (cabecera, menú y pie incluidos con `require`), diseño adaptado al móvil (puedes usar una hoja de estilos propia o un framework CSS como Bootstrap o Pico CSS) y mensajes flash tras cada acción.
-
-#### Apartados opcionales
-
-- **A. Estados de los pedidos:** el administrador cambia el estado de un pedido (pendiente, enviado, entregado, cancelado) y el cliente lo ve en Mis pedidos.
-- **B. Gestión de categorías y usuarios:** CRUD de categorías y gestión de usuarios (cambio de rol y desactivación) desde el panel.
-- **C. HTTPS:** el host virtual de la tienda funciona por HTTPS con un certificado autofirmado, como en la UD3, y la cookie de sesión se marca como `Secure`.
-- **D. Limitación de intentos de login:** bloqueo temporal tras varios intentos fallidos, registrando los intentos en una tabla.
-- **E. Informe de ventas:** en el panel, total vendido por mes y los cinco productos más vendidos, calculados con consultas SQL de agregación.
-- **F. Despliegue con Docker:** un `docker-compose.yml` que levante la tienda completa (Apache con PHP, MySQL y phpMyAdmin) con los datos de ejemplo.
-
-### Esquema de base de datos propuesto
-
-```mermaid
-erDiagram
-    USUARIOS ||--o{ PEDIDOS : realiza
-    PEDIDOS ||--|{ LINEAS_PEDIDO : contiene
-    PRODUCTOS ||--o{ LINEAS_PEDIDO : aparece_en
-    CATEGORIAS ||--o{ PRODUCTOS : agrupa
-    USUARIOS {
-        int id PK
-        varchar nombre
-        varchar email UK
-        varchar password
-        enum rol
-    }
-    CATEGORIAS {
-        int id PK
-        varchar nombre
-    }
-    PRODUCTOS {
-        int id PK
-        int categoria_id FK
-        varchar nombre
-        text descripcion
-        decimal precio
-        int stock
-        varchar imagen
-    }
-    PEDIDOS {
-        int id PK
-        int usuario_id FK
-        datetime fecha
-        decimal total
-        enum estado
-    }
-    LINEAS_PEDIDO {
-        int id PK
-        int pedido_id FK
-        int producto_id FK
-        int cantidad
-        decimal precio_unitario
-    }
-```
+### Base de datos propuesta
 
 ```sql
 CREATE DATABASE tienda DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE tienda;
 
 CREATE TABLE usuarios (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
-    rol ENUM('cliente', 'admin') NOT NULL DEFAULT 'cliente',
-    activo BOOLEAN NOT NULL DEFAULT TRUE,
-    creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE categorias (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    nombre VARCHAR(100) NOT NULL UNIQUE
+    rol VARCHAR(20) NOT NULL DEFAULT 'cliente'
 );
 
 CREATE TABLE productos (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    categoria_id INT UNSIGNED NOT NULL,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(150) NOT NULL,
     descripcion TEXT,
     precio DECIMAL(10,2) NOT NULL,
-    stock INT UNSIGNED NOT NULL DEFAULT 0,
-    imagen VARCHAR(255),
-    creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (categoria_id) REFERENCES categorias(id)
+    imagen VARCHAR(255)
 );
 
 CREATE TABLE pedidos (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    usuario_id INT UNSIGNED NOT NULL,
-    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    fecha DATETIME DEFAULT CURRENT_TIMESTAMP,
     total DECIMAL(10,2) NOT NULL,
-    estado ENUM('pendiente', 'enviado', 'entregado', 'cancelado') NOT NULL DEFAULT 'pendiente',
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 );
 
 CREATE TABLE lineas_pedido (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    pedido_id INT UNSIGNED NOT NULL,
-    producto_id INT UNSIGNED NOT NULL,
-    cantidad INT UNSIGNED NOT NULL,
-    precio_unitario DECIMAL(10,2) NOT NULL,
-    FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE,
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    pedido_id INT NOT NULL,
+    producto_id INT NOT NULL,
+    cantidad INT NOT NULL,
+    precio DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (pedido_id) REFERENCES pedidos(id),
     FOREIGN KEY (producto_id) REFERENCES productos(id)
 );
 ```
 
-La columna `precio_unitario` guarda el precio en el momento de la compra: si mañana cambia el precio del producto, los pedidos antiguos deben seguir mostrando lo que se pagó.
+Cada pedido tiene una o varias líneas, una por producto comprado. En la línea se guarda el precio del momento de la compra, para que el pedido no cambie si más adelante cambia el precio del producto.
 
-Piensa qué ocurre si el administrador intenta borrar un producto que ya aparece en algún pedido: la clave ajena lo impedirá. Decide y justifica en el manual cómo lo resuelves (mostrar un mensaje, añadir un campo `activo` para retirarlo del catálogo sin borrarlo…).
+### El carrito en la sesión
 
-### Estructura de carpetas recomendada
+El carrito se guarda en la sesión como un array cuyas claves son los `id` de los productos y cuyos valores son las cantidades:
 
-```text
-/var/www/tienda/
-├── config/
-│   └── config.php           credenciales (fuera de la carpeta pública)
-├── src/
-│   ├── bd.php               conexión PDO
-│   ├── auth.php             sesiones, login, roles, CSRF
-│   ├── funciones.php        e(), formatear_precio(), flash()…
-│   └── plantillas/
-│       ├── cabecera.php
-│       └── pie.php
-└── public/                  ← DocumentRoot del host virtual
-    ├── index.php            catálogo y búsqueda
-    ├── producto.php
-    ├── carrito.php
-    ├── pedido.php           confirmar el pedido
-    ├── mis-pedidos.php
-    ├── registro.php
-    ├── login.php
-    ├── logout.php
-    ├── css/
-    ├── img/productos/       imágenes subidas (sin ejecución de PHP)
-    └── admin/
-        ├── index.php        listado de productos
-        ├── producto-form.php  alta y edición
-        ├── producto-borrar.php
-        ├── pedidos.php
-        └── pedido.php
+```php
+<?php
+session_start();
+
+// Añadir un producto (llega su id por POST)
+$id = $_POST['id'];
+if (isset($_SESSION['carrito'][$id])) {
+    $_SESSION['carrito'][$id]++;
+} else {
+    $_SESSION['carrito'][$id] = 1;
+}
+
+// Quitar un producto
+unset($_SESSION['carrito'][$id]);
+
+// Vaciar el carrito (cancelar el pedido)
+unset($_SESSION['carrito']);
 ```
 
-Con esta estructura, el `DocumentRoot` apunta a `/var/www/tienda/public` y nada de `config/` ni de `src/` es accesible desde el navegador. Las páginas incluyen esos archivos con rutas como `require_once __DIR__ . '/../src/auth.php';`.
+Para mostrar el carrito, se recorre con `foreach ($_SESSION['carrito'] as $id => $cantidad)` y se consultan en la base de datos el nombre y el precio de cada producto. Los precios se leen siempre de la base de datos, no del formulario, para que nadie pueda cambiarlos.
+
+### Requisitos
+
+#### Parte obligatoria
+
+1. **Entorno:** la tienda está en su propia carpeta (por ejemplo, `/var/www/php/tienda`) y usa su propia base de datos `tienda`.
+2. **Catálogo:** la página principal muestra los productos con su imagen, nombre, descripción breve y precio.
+3. **Búsqueda:** buscador de productos por nombre.
+4. **Ficha de producto:** página con todos los datos del producto y un botón para añadirlo al carrito.
+5. **Carrito:** guardado en la sesión. Permite añadir y quitar productos, ver el total y cancelar el pedido (vaciar el carrito).
+6. **Pedido:** para realizar el pedido, el cliente debe iniciar sesión. El pedido se guarda en las tablas `pedidos` y `lineas_pedido` y, después, se vacía el carrito.
+7. **Usuarios:** registro de clientes e inicio y cierre de sesión, con contraseñas cifradas.
+8. **Panel de administración:** solo accesible para administradores. Permite crear, editar y borrar productos (con su imagen) y ver el listado de pedidos.
+9. **Seguridad:** `htmlspecialchars` al mostrar datos, sentencias preparadas en las consultas con datos del usuario y comprobación de la sesión y el rol en las páginas privadas.
+10. **Presentación:** cabecera y pie comunes incluidos con `include` y una hoja de estilos sencilla.
+
+#### Apartados opcionales
+
+- **A. Mis pedidos:** cada cliente puede ver la lista de sus pedidos.
+- **B. Categorías:** los productos se organizan en categorías y se pueden filtrar por categoría.
+- **C. Stock:** los productos tienen stock, que se descuenta al hacer un pedido. No se puede comprar un producto agotado.
+- **D. Cantidades:** en el carrito se puede cambiar la cantidad de cada producto.
 
 ### Entregables
 
-Entrega en la tarea de Moodle un manual técnico en PDF y el código de la aplicación. El manual tendrá la siguiente estructura:
+Entrega en la tarea de Moodle:
 
-1. **Portada:** título del proyecto, nombre, curso, módulo y fecha.
-2. **Índice** paginado.
-3. **Introducción:** objetivo del proyecto y resumen de las funcionalidades implementadas, indicando los apartados opcionales realizados.
-4. **Instalación y configuración del entorno:** host virtual, reenvío de puertos, base de datos y usuario, permisos de carpetas y configuración de PHP. Incluye los comandos y archivos de configuración como texto.
-5. **Diseño de la aplicación:** esquema de la base de datos, estructura de carpetas y mapa de navegación entre páginas (puede ser un diagrama).
-6. **Manual de usuario:** recorrido por la tienda como visitante, como cliente y como administrador, con capturas numeradas y con pie de figura.
-7. **Explicación del código:** los fragmentos más importantes (conexión, login, control de accesos, carrito, transacción del pedido, subida de imágenes) con una explicación de cómo funcionan y por qué se han hecho así.
-8. **Pruebas de seguridad:** evidencias de que la aplicación resiste los ataques del apartado 17 (al menos XSS, inyección SQL, acceso al panel sin permiso, IDOR en Mis pedidos, CSRF y subida de un archivo PHP).
-9. **Problemas y soluciones:** errores encontrados durante el desarrollo y cómo se resolvieron.
-10. **Conclusiones** y valoración personal.
-11. **Anexos:** usuarios de prueba con su rol (con contraseñas de prueba, no reales) y fuentes consultadas.
-
-Formato:
-
-- Un PDF con el nombre `Apellidos_Nombre_UD5_Proyecto.pdf`, con títulos numerados, capturas legibles y páginas numeradas.
-- El código, como texto y nunca como imagen, para que se pueda copiar.
-- Se valorarán la redacción, la ortografía y la claridad tanto como el contenido técnico.
-
-Junto al PDF, entrega un `.zip` con todo el código de la aplicación y la exportación de la base de datos (`mysqldump --no-tablespaces -u … -p tienda > tienda.sql`). En el archivo `config.php` del `.zip`, sustituye la contraseña real por un texto de ejemplo.
+- **Un documento PDF** con el nombre `Apellidos_Nombre_UD5_Proyecto.pdf` que incluya:
+  1. Portada e índice.
+  2. Instalación: creación de la base de datos y de la carpeta del proyecto.
+  3. Manual de uso con capturas: recorrido por la tienda como visitante, como cliente y como administrador.
+  4. Explicación del código más importante: conexión, login, protección del panel, carrito y guardado del pedido.
+  5. Comprobaciones de seguridad: un cliente no puede entrar en el panel y las contraseñas están cifradas.
+  6. Problemas encontrados y cómo se resolvieron.
+  7. Conclusiones.
+- **Un archivo `.zip`** con todo el código y la exportación de la base de datos (`sudo mysqldump tienda > tienda.sql`).
 
 ### Rúbrica orientativa
 
 | Apartado | Qué se valora |
 | --- | --- |
-| Entorno y despliegue | Host virtual correcto, configuración de producción, archivos sensibles protegidos, permisos adecuados. |
-| Base de datos | Esquema normalizado con claves ajenas, usuario con mínimos privilegios, datos de ejemplo coherentes. |
-| Sección de usuario | Catálogo, paginación, filtro, búsqueda y ficha de producto funcionando correctamente. |
-| Carrito y pedidos | Carrito en sesión, cálculo de precios en el servidor, pedido en transacción con control de stock, Mis pedidos. |
-| Autenticación | Registro, login y logout correctos; contraseñas cifradas; gestión segura de la sesión. |
-| Control de accesos | Panel restringido por rol, comprobación de propiedad de los datos, respuestas 403 y 404 adecuadas. |
-| Panel de administración | CRUD de productos con subida segura de imágenes y consulta de pedidos. |
-| Seguridad | Escapado, sentencias preparadas, CSRF y validación en todas las páginas; pruebas documentadas. |
-| Calidad del código | Organización en archivos, funciones reutilizables, tipos declarados, nombres claros, comentarios útiles y gestión de errores. |
-| Presentación | Plantilla común, diseño adaptado al móvil, mensajes de confirmación y de error claros. |
-| Manual en PDF | Estructura completa, explicaciones claras, capturas con pie de figura, código como texto, redacción y ortografía. |
-| Opcionales | Apartados A a F realizados, con evidencias y explicación. |
-
-### Criterios de finalización
-
-La parte obligatoria estará completa cuando la tienda sea accesible desde el navegador del host en su propio puerto; un visitante pueda ver el catálogo, buscar, filtrar, ver las fichas y llenar el carrito; un cliente pueda registrarse, iniciar sesión, confirmar un pedido que descuente el stock y consultar solo sus propios pedidos; un administrador pueda gestionar los productos con sus imágenes y consultar todos los pedidos; un usuario sin el rol adecuado no pueda acceder al panel; y las pruebas de seguridad estén documentadas en el manual. Se entregarán el PDF, el código y la exportación de la base de datos. Los apartados opcionales se valoran de forma adicional.
+| Base de datos | Tablas correctas y con datos de ejemplo. |
+| Sección de usuario | Catálogo, búsqueda y ficha de producto funcionando. |
+| Carrito y pedidos | El carrito funciona con la sesión y los pedidos se guardan correctamente. |
+| Usuarios | Registro, login y logout funcionando, con contraseñas cifradas. |
+| Panel de administración | Solo accesible para administradores; gestión de productos e imágenes; listado de pedidos. |
+| Seguridad | Uso de `htmlspecialchars`, sentencias preparadas y control de accesos. |
+| Código | Organizado, con archivos comunes (`conexion.php`, cabecera, pie) y comentarios útiles. |
+| Documento PDF | Completo, claro, con capturas y bien redactado. |
+| Opcionales | Apartados A a D realizados y explicados. |
 
 ## 19. Fuentes y documentación
 
 - [Manual oficial de PHP en español](https://www.php.net/manual/es/)
 - [Referencia de funciones de PHP](https://www.php.net/manual/es/funcref.php)
-- [PHP: tipos de datos](https://www.php.net/manual/es/language.types.php), [variables](https://www.php.net/manual/es/language.variables.php), [ámbito](https://www.php.net/manual/es/language.variables.scope.php) y [constantes](https://www.php.net/manual/es/language.constants.php)
-- [PHP: sintaxis alternativa de estructuras de control](https://www.php.net/manual/es/control-structures.alternative-syntax.php)
-- [PHP: excepciones](https://www.php.net/manual/es/language.exceptions.php) y [configuración de errores](https://www.php.net/manual/es/errorfunc.configuration.php)
-- [PHP: subida de ficheros](https://www.php.net/manual/es/features.file-upload.php)
-- [PHP: PDO](https://www.php.net/manual/es/book.pdo.php) y [MySQLi](https://www.php.net/manual/es/book.mysqli.php)
-- [PHP: sesiones](https://www.php.net/manual/es/book.session.php) y [seguridad de las sesiones](https://www.php.net/manual/es/session.security.php)
+- [PHP: formularios](https://www.php.net/manual/es/tutorial.forms.php) y [subida de ficheros](https://www.php.net/manual/es/features.file-upload.php)
+- [PHP: PDO](https://www.php.net/manual/es/book.pdo.php)
+- [PHP: sesiones](https://www.php.net/manual/es/book.session.php)
 - [PHP: hash de contraseñas](https://www.php.net/manual/es/faq.passwords.php)
 - [José Juan Sánchez Hernández: Introducción a PHP](https://josejuansanchez.org/iaw/practica-php/index.html) y [Proyecto final en PHP](https://josejuansanchez.org/iaw/proyecto-php/index.html), curso de Implantación de Aplicaciones Web, licencia CC BY-NC-SA 4.0
-- [José Juan Sánchez Hernández: entorno LAMP con Docker](https://github.com/josejuansanchez/lamp-docker), [CRUD en PHP y MySQL](https://github.com/josejuansanchez/iaw-practica-lamp-docker) y [CRUD con login](https://github.com/josejuansanchez/iaw-practica-lamp-login-docker)
-- [Alfredo Moreno: Introducción a PHP](https://iescelia.org/docs/dwes/_site/php/) y [Arquitectura MVC](https://iescelia.org/docs/dwes/_site/mvc/), apuntes del módulo DWES
+- [José Juan Sánchez Hernández: CRUD en PHP y MySQL](https://github.com/josejuansanchez/iaw-practica-lamp-docker)
 - [Programación web en PHP (mclibre)](https://www.mclibre.org/consultar/php/)
-- [PHP: The Right Way](https://phptherightway.com/)
-- [PER Coding Style](https://www.php-fig.org/per/coding-style/)
-- [OWASP Top 10](https://owasp.org/Top10/es/) y [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/)
+- [W3Schools: PHP Tutorial](https://www.w3schools.com/php/)
 - [Bobby Tables: guía para evitar la inyección SQL](https://bobby-tables.com/)
-- [MDN: formularios HTML](https://developer.mozilla.org/es/docs/Learn/Forms) y [cookies HTTP](https://developer.mozilla.org/es/docs/Web/HTTP/Cookies)
 - [Visual Studio Code: desarrollo remoto por SSH](https://code.visualstudio.com/docs/remote/ssh)
-- [W3Techs: uso de lenguajes de servidor](https://w3techs.com/technologies/overview/programming_language)
