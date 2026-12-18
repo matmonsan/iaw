@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="560" viewBox="0 0 680 560" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12.5">
+  <title>PuTTY Configuration: sesión ubuntu-iaw a localhost por el puerto 2222 con SSH</title>
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#b3261e"/>
+    </marker>
+  </defs>
+  <!-- Ventana -->
+  <rect x="0.5" y="0.5" width="679" height="559" rx="6" fill="#f0f0f0" stroke="#8a8a8a"/>
+  <path d="M0.5 6.5a6 6 0 0 1 6-6h667a6 6 0 0 1 6 6V32H0.5z" fill="#ffffff" stroke="#8a8a8a"/>
+  <rect x="12" y="9" width="16" height="15" rx="2" fill="#3a3a3a"/>
+  <rect x="15" y="12" width="10" height="7" fill="#7fd3ff"/>
+  <text x="36" y="21" fill="#222">PuTTY Configuration</text>
+  <text x="625" y="21" fill="#555">?</text>
+  <text x="654" y="21" fill="#555" font-size="14">✕</text>
+
+  <!-- Árbol de categorías -->
+  <text x="14" y="52" fill="#222">Category:</text>
+  <rect x="14" y="60" width="196" height="440" fill="#fff" stroke="#9a9a9a"/>
+  <rect x="36" y="68" width="62" height="17" fill="#cce4f7" stroke="#2f7fd1"/>
+  <g fill="#222">
+    <text x="22" y="80">⊟ Session</text>
+    <rect x="44" y="70" width="50" height="16" fill="none"/>
+    <text x="40" y="98">Logging</text>
+    <text x="22" y="116">⊞ Terminal</text>
+    <text x="22" y="134">⊞ Window</text>
+    <text x="22" y="152">⊟ Connection</text>
+    <text x="40" y="170">Data</text>
+    <text x="40" y="188">Proxy</text>
+    <text x="40" y="206">⊞ SSH</text>
+    <text x="40" y="224">Serial</text>
+    <text x="40" y="242">Telnet</text>
+    <text x="40" y="260">Rlogin</text>
+    <text x="40" y="278">SUPDUP</text>
+  </g>
+
+  <!-- Panel derecho -->
+  <text x="224" y="52" fill="#222" font-weight="600">Basic options for your PuTTY session</text>
+  <rect x="224" y="62" width="442" height="118" fill="none" stroke="#c4c4c4"/>
+  <text x="234" y="80" fill="#222">Specify the destination you want to connect to</text>
+  <text x="234" y="102" fill="#222">Host Name (or IP address)</text>
+  <text x="560" y="102" fill="#222">Port</text>
+  <rect x="234" y="110" width="314" height="24" fill="#fff" stroke="#2f7fd1" stroke-width="1.5"/>
+  <text x="242" y="127" fill="#000">localhost</text>
+  <rect x="560" y="110" width="94" height="24" fill="#fff" stroke="#2f7fd1" stroke-width="1.5"/>
+  <text x="568" y="127" fill="#000">2222</text>
+  <text x="234" y="156" fill="#222">Connection type:</text>
+  <circle cx="341" cy="152" r="6" fill="#fff" stroke="#555"/>
+  <circle cx="341" cy="152" r="3" fill="#1d5fa8"/>
+  <text x="351" y="156" fill="#222">SSH</text>
+  <circle cx="401" cy="152" r="6" fill="#fff" stroke="#555"/>
+  <text x="411" y="156" fill="#222">Serial</text>
+  <circle cx="465" cy="152" r="6" fill="#fff" stroke="#555"/>
+  <text x="475" y="156" fill="#222">Other:</text>
+  <rect x="520" y="142" width="134" height="20" fill="#fff" stroke="#bbb"/>
+  <text x="526" y="156" fill="#888">Telnet ▾</text>
+
+  <rect x="224" y="192" width="442" height="208" fill="none" stroke="#c4c4c4"/>
+  <text x="234" y="210" fill="#222">Load, save or delete a stored session</text>
+  <text x="234" y="230" fill="#222">Saved Sessions</text>
+  <rect x="234" y="238" width="314" height="24" fill="#fff" stroke="#2f7fd1" stroke-width="1.5"/>
+  <text x="242" y="255" fill="#000">ubuntu-iaw</text>
+  <rect x="234" y="268" width="314" height="120" fill="#fff" stroke="#9a9a9a"/>
+  <text x="242" y="284" fill="#222">Default Settings</text>
+  <rect x="235" y="290" width="312" height="18" fill="#cce4f7"/>
+  <text x="242" y="303" fill="#0b3d6e">ubuntu-iaw</text>
+  <rect x="560" y="238" width="94" height="26" rx="3" fill="#fdfdfd" stroke="#8a8a8a"/>
+  <text x="592" y="256" fill="#222">Load</text>
+  <rect x="560" y="272" width="94" height="26" rx="3" fill="#fdfdfd" stroke="#2f7fd1" stroke-width="1.5"/>
+  <text x="592" y="290" fill="#222">Save</text>
+  <rect x="560" y="306" width="94" height="26" rx="3" fill="#fdfdfd" stroke="#8a8a8a"/>
+  <text x="587" y="324" fill="#222">Delete</text>
+
+  <rect x="224" y="412" width="442" height="70" fill="none" stroke="#c4c4c4"/>
+  <text x="234" y="430" fill="#222">Close window on exit:</text>
+  <circle cx="242" cy="456" r="6" fill="#fff" stroke="#555"/><text x="252" y="460" fill="#222">Always</text>
+  <circle cx="322" cy="456" r="6" fill="#fff" stroke="#555"/><text x="332" y="460" fill="#222">Never</text>
+  <circle cx="400" cy="456" r="6" fill="#fff" stroke="#555"/><circle cx="400" cy="456" r="3" fill="#1d5fa8"/><text x="410" y="460" fill="#222">Only on clean exit</text>
+
+  <!-- Botones inferiores -->
+  <rect x="14" y="516" width="80" height="28" rx="3" fill="#fdfdfd" stroke="#8a8a8a"/>
+  <text x="38" y="535" fill="#222">About</text>
+  <rect x="470" y="516" width="94" height="28" rx="3" fill="#1d5fa8" stroke="#164b85"/>
+  <text x="500" y="535" fill="#fff">Open</text>
+  <rect x="574" y="516" width="94" height="28" rx="3" fill="#fdfdfd" stroke="#8a8a8a"/>
+  <text x="598" y="535" fill="#222">Cancel</text>
+
+  <!-- Anotaciones -->
+  <g fill="#b3261e" font-size="12" font-style="italic">
+    <path d="M500 352 L556 296" stroke="#b3261e" stroke-width="1.5" marker-end="url(#f)"/>
+    <text x="300" y="372">2. Escribe el nombre y pulsa Save</text>
+    <text x="666" y="52" text-anchor="end">1. Host, puerto y SSH</text>
+    <text x="376" y="535">3. Conectar →</text>
+  </g>
+</svg>
